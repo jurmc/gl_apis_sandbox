@@ -9,10 +9,23 @@
 #include "vecmath.h"
 #include "sokol-points-sapp.glsl.h"
 
+#define NUM_X 16
+#define NUM_Y 8 
+#define NUM_VERTICES NUM_X * NUM_Y
+
+// helper functions prototypes
+void gen_vertices();
+
+typedef struct {
+    float x, y;
+    //uint32_t color;
+} vertex_t;
+
 static struct {
     sg_pass_action pass_action;
     sg_pipeline pip;
     sg_bindings bind;
+    vertex_t vertices[NUM_VERTICES];
 } state;
 
 static void init(void) {
@@ -21,23 +34,11 @@ static void init(void) {
         .logger.func = slog_func,
     });
 
-    float vertices[] = {
-        // pos                 // color
-        -0.5f, -0.5f, 0.5f,  1.0f, 0.0f, 0.0f, 1.0f,
-         0.5f, -0.5f, 0.5f,  0.0f, 1.0f, 0.0f, 1.0f,
-         0.0f,  0.5f, 0.5f,  0.0f, 0.0f, 1.0f, 1.0f,
-    };
-    state.bind.vertex_buffers[0] = sg_make_buffer(&(sg_buffer_desc){
-        .data = SG_RANGE(vertices),
-        .label = "triangle-vertices"
-    });
+    gen_vertices();
 
-    // create an index buffer for the cube
-    uint16_t indices[] = { 0, 1, 2 };
-    state.bind.index_buffer = sg_make_buffer(&(sg_buffer_desc){
-        .usage.index_buffer = true,
-        .data = SG_RANGE(indices),
-        .label = "triangle-indices"
+    state.bind.vertex_buffers[0] = sg_make_buffer(&(sg_buffer_desc){
+        .data = SG_RANGE(state.vertices),
+        .label = "vertices"
     });
 
     // a shader
@@ -47,12 +48,13 @@ static void init(void) {
     state.pip = sg_make_pipeline(&(sg_pipeline_desc){
         .layout = {
             .attrs = {
-                [ATTR_sokol_points_pos].format = SG_VERTEXFORMAT_FLOAT3,
-                [ATTR_sokol_points_color0].format = SG_VERTEXFORMAT_FLOAT4
+                [ATTR_sokol_points_pos].format = SG_VERTEXFORMAT_FLOAT2,
+         //       [ATTR_sokol_points_color0].format = SG_VERTEXFORMAT_UBYTE4N,
             }
         },
+        .primitive_type = SG_PRIMITIVETYPE_POINTS,
+        .index_type = SG_INDEXTYPE_NONE,
         .shader = shd,
-        .index_type = SG_INDEXTYPE_UINT16,
         .cull_mode = SG_CULLMODE_NONE,
         .depth = {
             .compare = SG_COMPAREFUNC_LESS_EQUAL,
@@ -63,7 +65,7 @@ static void init(void) {
 
     // default pass action
     state.pass_action = (sg_pass_action) {
-        .colors[0] = { .load_action = SG_LOADACTION_CLEAR, .clear_value = { 0.2f, 0.2f, 0.2f, 1.0f } }
+        .colors[0] = { .load_action = SG_LOADACTION_CLEAR, .clear_value = { 0.0f, 0.0f, 0.0f, 1.0f } }
     };
 }
 
@@ -71,7 +73,7 @@ static void frame(void) {
     sg_begin_pass(&(sg_pass) { .action = state.pass_action, .swapchain = sglue_swapchain() });
     sg_apply_pipeline(state.pip);
     sg_apply_bindings(&state.bind);
-    sg_draw(0, 3, 1);
+    sg_draw(0, sizeof(state.vertices), 1);
     sg_end_pass();
     sg_commit();
 }
@@ -100,4 +102,23 @@ sapp_desc sokol_main(int argc, char* argv[]) {
         .icon.sokol_default = true,
         .logger.func = slog_func,
     };
+}
+
+void gen_vertices() {
+    float dx = 1.0 / NUM_X;
+    float dy = 1.0 / NUM_Y;
+    float offset_x = -dx * (NUM_X/2.0);
+    float offset_y = -dy * (NUM_Y/2.0);
+    
+    int i = 0;
+    for (int y = 0; y < NUM_Y; y++) {
+        for (int x = 0; x < NUM_X; x++) {
+            assert(i < NUM_VERTICES);
+            vertex_t *vtx = &state.vertices[i++];
+            vtx->x = x * dx + offset_x; 
+            vtx->y = y * dy + offset_y;
+            //vtx->color = 0xffffffff;
+        }
+    }
+    assert(NUM_VERTICES == i);
 }

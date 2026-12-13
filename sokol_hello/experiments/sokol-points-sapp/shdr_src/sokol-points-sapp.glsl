@@ -11,6 +11,7 @@ out vec2 uv;
 
 void main() {
     gl_Position = pos;
+    gl_PointSize = 5.0;
     color = color0;
     uv = texcoord0 * 3.0;
 }
@@ -23,7 +24,7 @@ in vec2 uv;
 out vec4 frag_color;
 
 void main() {
-    frag_color = color;
+    frag_color = vec4(1.0, 1.0, 1.0, 1.0);
 }
 @end
 

@@ -70,9 +70,19 @@ static void init(void) {
 }
 
 static void frame(void) {
+    static double t = 0;
+    float frame_dur = sapp_frame_duration(); 
+    t += frame_dur;
+
+    float mvx = 0.2 * cos(t);
+    float mvy = 0.2 * sin(t/2.0);
+    vs_params_t vs_params = {.mv = {mvx, mvy}};
+
+
     sg_begin_pass(&(sg_pass) { .action = state.pass_action, .swapchain = sglue_swapchain() });
     sg_apply_pipeline(state.pip);
     sg_apply_bindings(&state.bind);
+    sg_apply_uniforms(UB_vs_params, &SG_RANGE(vs_params));
     sg_draw(0, sizeof(state.vertices), 1);
     sg_end_pass();
     sg_commit();

@@ -81,7 +81,7 @@ static void frame(void) {
     sg_apply_pipeline(state.pip);
     sg_apply_bindings(&state.bind);
     sg_apply_uniforms(UB_vs_params, &SG_RANGE(vs_params));
-    sg_draw(0, 2*diamond.indices_num, 1);
+    sg_draw(0, diamond.indices_num, 1);
     sg_end_pass();
     sg_commit();
 }

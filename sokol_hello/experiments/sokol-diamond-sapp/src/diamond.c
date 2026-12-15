@@ -2,6 +2,8 @@
 #include "sokol_gfx.h"
 
 #include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
 
 #define VECMATH_GENERICS
 #include "vecmath.h"
@@ -15,8 +17,9 @@
 void gen_diamond(diamond_t* d) {
     static float v[1000];     // TODO: compute size?
     static uint16_t i[1000];  // TODO: compute size?
-    size_t k;
+    size_t k = 0;
     size_t j = 0;
+    size_t last = 0;
 
     float angle_beg = 0.0;
     float angle_end = 360.0;
@@ -28,64 +31,39 @@ void gen_diamond(diamond_t* d) {
     const int ring2_idx = ring1_idx + 3*NUM_RING_VERTICES;
     const int ring3_idx = ring2_idx + 3*NUM_RING_VERTICES;
 
-    k = lower_tip_idx;
+    int beg, end;
+
+    // tips
     v[k++] = 0.0; v[k++] = 0.0; v[k++] = -0.7;
-    k = upper_tip_idx;
     v[k++] = 0.0; v[k++] = 0.0; v[k++] = 0.7;
-    i[j++] = 0; i[j++] = 1;
 
-    float ring_r[] = {0.3, 0.6, 0.3};
-    float ring_z[] = {-0.3, 0.0, 0.3};
-    const size_t RS = sizeof(ring_r) / sizeof(ring_r[0]);
+    for (int r = 0; r < 3; ++r) {
+        beg = k/3;
+        end = beg + NUM_RING_VERTICES;
+        float rad = 0.7 - 0.3 * abs(r-1);
+        float z = 0.4*(r-1.0);
+        for (int it = beg; it < end; ++it) {
+            v[k++] = rad*cos(vm_radians(it * angle_step));
+            v[k++] = rad*sin(vm_radians(it * angle_step));
+            v[k++] = z;
 
-    {
-    float r = ring_r[0]; float z = ring_z[0]; size_t tip_idx = 0;
-    size_t first = k/3;
-    for (int a = 0; a < NUM_RING_VERTICES; ++a) {
-        size_t i_idx = k/3;
+            i[j++] = it; i[j++] = it+1;
+            last = j-1;
 
-        v[k++] = r*cos(vm_radians(a*angle_step));
-        v[k++] = r*sin(vm_radians(a*angle_step));
-        v[k++] = z;
+            if (0 == r) {
+                i[j++] = it; i[j++] = 0;
+                i[j++] = it; i[j++] = it + NUM_RING_VERTICES;
+            } else if (2 == r) {
+                i[j++] = it; i[j++] = 1;
+                i[j++] = it; i[j++] = it - NUM_RING_VERTICES;
+            }
+        }
+        i[last] = beg;
 
-        i[j++] = tip_idx; i[j++] = i_idx;
-        i[j++] = i_idx; i[j++] = i_idx+1;
-    }
-    }
-
-    {
-    float r = ring_r[1]; float z = ring_z[1]; size_t tip_idx = 0;
-    size_t first = k/3;
-    for (int a = 0; a < NUM_RING_VERTICES; ++a) {
-        size_t i_idx = k/3;
-
-        v[k++] = r*cos(vm_radians(a*angle_step));
-        v[k++] = r*sin(vm_radians(a*angle_step));
-        v[k++] = z;
-
-        i[j++] = tip_idx; i[j++] = i_idx;
-        i[j++] = i_idx; i[j++] = i_idx+1;
-    }
     }
 
-    {
-    float r = ring_r[2]; float z = ring_z[2]; size_t tip_idx = 1;
-    size_t first = k/3;
-    for (int a = 0; a < NUM_RING_VERTICES; ++a) {
-        size_t i_idx = k/3;
-
-        v[k++] = r*cos(vm_radians(a*angle_step));
-        v[k++] = r*sin(vm_radians(a*angle_step));
-        v[k++] = z;
-
-        i[j++] = tip_idx; i[j++] = i_idx;
-        i[j++] = i_idx; i[j++] = i_idx+1;
-    }
-    }
-
-    const size_t num_vertices = (k-1)/3;
-    const size_t num_indices = (j-1);
-
+    size_t num_vertices = k/3;
+    size_t num_indices = j;
 
     d->vertices = v;
     d->vertices_num = num_vertices;

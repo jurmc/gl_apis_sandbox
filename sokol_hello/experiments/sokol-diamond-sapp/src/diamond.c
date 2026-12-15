@@ -8,7 +8,7 @@
 #define VECMATH_GENERICS
 #include "vecmath.h"
 
-#define NUM_RING_VERTICES 10
+#define NUM_RING_VERTICES 8 
 #define NUM_VERTICES 2*NUM_RING_VERTICES 
 #define NUM_LINES 2*NUM_RING_VERTICES
 //                  inner ring joints    intra ring joints

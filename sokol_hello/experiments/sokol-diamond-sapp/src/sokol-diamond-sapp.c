@@ -70,7 +70,6 @@ static void frame(void) {
     // rotation
     static float time = 0;
     time += (float)(sapp_frame_duration());
-    //const mat44_t rot_x = mat44_rotation_x(time/3.0);
     const mat44_t rot_x = mat44_rotation_x(VECMATH_PI/4.0);
     const mat44_t rot_y = mat44_rotation_y(time/6.0);
     const mat44_t rot_z = mat44_rotation_z(time/6.0);

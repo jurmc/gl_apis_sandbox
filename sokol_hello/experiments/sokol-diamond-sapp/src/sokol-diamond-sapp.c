@@ -12,23 +12,21 @@
 #include "sokol_glue.h"
 #include "sokol-diamond-sapp.glsl.h"
 
-#define TODO_IDX 0
-
 sg_primitive_type primitive_types[] = {SG_PRIMITIVETYPE_POINTS, SG_PRIMITIVETYPE_LINES, SG_PRIMITIVETYPE_TRIANGLES};
 #define NUM_PRIMITIVE_TYPES sizeof(primitive_types)/sizeof(primitive_types[0])
 
 void switch_primitive_type();
 
 static struct {
-    size_t primitive_type_idx; 
+    size_t curr_primitive_type_idx; 
 
     sg_pass_action pass_action;
-    sg_pipeline pip;
 
     sg_buffer vbuf;
 
     struct {
         sg_buffer ibuf;
+        sg_pipeline pip;
     } prim[NUM_PRIMITIVE_TYPES];
 
 } state;
@@ -38,7 +36,7 @@ diamond_t diamond;
 static void init(void) {
     gen_diamond(&diamond);
 
-    state.primitive_type_idx = 0;
+    state.curr_primitive_type_idx = 0;
 
     sg_setup(&(sg_desc){
         .environment = sglue_environment(),
@@ -49,33 +47,37 @@ static void init(void) {
         .data = {.ptr  = diamond.vertices, .size = diamond.vertices_size},
         .label = "diamond-vertices",
     });
-
-    state.prim[TODO_IDX].ibuf = sg_make_buffer(&(sg_buffer_desc){
-        .usage.index_buffer = true,
-        .data = {.ptr = diamond.indices, .size = diamond.indices_size},
-        .label = "diamond-indices",
-    });
-
+    //
     // a shader
     sg_shader shd = sg_make_shader(sokol_diamond_shader_desc(sg_query_backend()));
 
-    // a pipeline state object
-    state.pip = sg_make_pipeline(&(sg_pipeline_desc){
-        .layout = {
-            .attrs = {
-                [ATTR_sokol_diamond_pos].format = SG_VERTEXFORMAT_FLOAT3
-            }
-        },
-        .shader = shd,
-        .index_type = SG_INDEXTYPE_UINT16,
-        .primitive_type = SG_PRIMITIVETYPE_LINES,
-        .cull_mode = SG_CULLMODE_NONE,
-        .depth = {
-            .compare = SG_COMPAREFUNC_LESS_EQUAL,
-            .write_enabled = true
-        },
-        .label = "sokol-diamond-sapp"
-    });
+    sg_buffer buff = sg_make_buffer(&(sg_buffer_desc){
+            .usage.index_buffer = true,
+            .data = {.ptr = diamond.indices, .size = diamond.indices_size},
+            .label = "diamond-indices",
+            });
+    for (int i = 0; i < NUM_PRIMITIVE_TYPES; i++) {
+        // index buffer
+        state.prim[i].ibuf = buff;
+
+        // pipeline
+        state.prim[i].pip = sg_make_pipeline(&(sg_pipeline_desc){
+                .layout = {
+                    .attrs = {
+                        [ATTR_sokol_diamond_pos].format = SG_VERTEXFORMAT_FLOAT3
+                        }
+                },
+                .shader = shd,
+                .index_type = SG_INDEXTYPE_UINT16,
+                .primitive_type = SG_PRIMITIVETYPE_LINES,
+                .cull_mode = SG_CULLMODE_NONE,
+                .depth = {
+                    .compare = SG_COMPAREFUNC_LESS_EQUAL,
+                    .write_enabled = true
+                },
+                .label = "sokol-diamond-sapp"
+                });
+    }
 
     // default pass action
     state.pass_action = (sg_pass_action) {
@@ -96,10 +98,10 @@ static void frame(void) {
     };
 
     sg_begin_pass(&(sg_pass) { .action = state.pass_action, .swapchain = sglue_swapchain() });
-    sg_apply_pipeline(state.pip);
+    sg_apply_pipeline(state.prim[state.curr_primitive_type_idx].pip);
     sg_apply_bindings(&(sg_bindings){
             .vertex_buffers[0] = state.vbuf,
-            .index_buffer = state.prim[TODO_IDX].ibuf,
+            .index_buffer = state.prim[state.curr_primitive_type_idx].ibuf,
     });
     sg_apply_uniforms(UB_vs_params, &SG_RANGE(vs_params));
     sg_draw(0, diamond.indices_num, 1);
@@ -137,9 +139,9 @@ sapp_desc sokol_main(int argc, char* argv[]) {
 }
 
 void switch_primitive_type() {
-    state.primitive_type_idx++;
-    if (state.primitive_type_idx > NUM_PRIMITIVE_TYPES-1) {
-        state.primitive_type_idx = 0;
+    state.curr_primitive_type_idx++;
+    if (state.curr_primitive_type_idx > NUM_PRIMITIVE_TYPES-1) {
+        state.curr_primitive_type_idx = 0;
     }
-    printf("curr prim type: %d\n", state.primitive_type_idx);
+    printf("curr prim type: %d\n", state.curr_primitive_type_idx);
 }

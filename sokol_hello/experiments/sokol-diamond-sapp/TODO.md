@@ -1,2 +1,3 @@
-Experiement with nob build:
- - includes harcoded in nob.c
+- Add proper code for population state.prim[POINTS], at the same time state.prim[LINES] should still work as it works now
+- Experiement with nob build:
+  - includes harcoded in nob.c

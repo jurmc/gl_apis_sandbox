@@ -12,6 +12,8 @@
 #include "sokol_glue.h"
 #include "sokol-diamond-sapp.glsl.h"
 
+#define TODO_IDX 0
+
 sg_primitive_type primitive_types[] = {SG_PRIMITIVETYPE_POINTS, SG_PRIMITIVETYPE_LINES, SG_PRIMITIVETYPE_TRIANGLES};
 #define NUM_PRIMITIVE_TYPES sizeof(primitive_types)/sizeof(primitive_types[0])
 
@@ -22,7 +24,12 @@ static struct {
 
     sg_pass_action pass_action;
     sg_pipeline pip;
-    sg_bindings bind;
+
+    sg_buffer vbuf;
+
+    struct {
+        sg_buffer ibuf;
+    } prim[NUM_PRIMITIVE_TYPES];
 
 } state;
 
@@ -38,12 +45,12 @@ static void init(void) {
         .logger.func = slog_func,
     });
 
-    state.bind.vertex_buffers[0] = sg_make_buffer(&(sg_buffer_desc){
+    state.vbuf = sg_make_buffer(&(sg_buffer_desc){
         .data = {.ptr  = diamond.vertices, .size = diamond.vertices_size},
         .label = "diamond-vertices",
     });
 
-    state.bind.index_buffer = sg_make_buffer(&(sg_buffer_desc){
+    state.prim[TODO_IDX].ibuf = sg_make_buffer(&(sg_buffer_desc){
         .usage.index_buffer = true,
         .data = {.ptr = diamond.indices, .size = diamond.indices_size},
         .label = "diamond-indices",
@@ -90,7 +97,10 @@ static void frame(void) {
 
     sg_begin_pass(&(sg_pass) { .action = state.pass_action, .swapchain = sglue_swapchain() });
     sg_apply_pipeline(state.pip);
-    sg_apply_bindings(&state.bind);
+    sg_apply_bindings(&(sg_bindings){
+            .vertex_buffers[0] = state.vbuf,
+            .index_buffer = state.prim[TODO_IDX].ibuf,
+    });
     sg_apply_uniforms(UB_vs_params, &SG_RANGE(vs_params));
     sg_draw(0, diamond.indices_num, 1);
     sg_end_pass();

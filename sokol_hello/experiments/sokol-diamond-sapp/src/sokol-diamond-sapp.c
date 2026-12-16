@@ -12,16 +12,26 @@
 #include "sokol_glue.h"
 #include "sokol-diamond-sapp.glsl.h"
 
+sg_primitive_type primitive_types[] = {SG_PRIMITIVETYPE_POINTS, SG_PRIMITIVETYPE_LINES, SG_PRIMITIVETYPE_TRIANGLES};
+#define NUM_PRIMITIVE_TYPES sizeof(primitive_types)/sizeof(primitive_types[0])
+
+void switch_primitive_type();
+
 static struct {
+    size_t primitive_type_idx; 
+
     sg_pass_action pass_action;
     sg_pipeline pip;
     sg_bindings bind;
+
 } state;
 
 diamond_t diamond;
 
 static void init(void) {
     gen_diamond(&diamond);
+
+    state.primitive_type_idx = 0;
 
     sg_setup(&(sg_desc){
         .environment = sglue_environment(),
@@ -92,8 +102,11 @@ static void cleanup(void) {
 }
 
 void input(const sapp_event* ev) {
-    if (ev->key_code == SAPP_KEYCODE_ESCAPE) {
+    if (ev->type == SAPP_EVENTTYPE_KEY_UP && ev->key_code == SAPP_KEYCODE_ESCAPE) {
         sapp_quit();
+    }
+    if (ev->type == SAPP_EVENTTYPE_KEY_UP && ev->key_code == SAPP_KEYCODE_SPACE) {
+        switch_primitive_type();
     }
 }
 
@@ -111,4 +124,12 @@ sapp_desc sokol_main(int argc, char* argv[]) {
         .icon.sokol_default = true,
         .logger.func = slog_func,
     };
+}
+
+void switch_primitive_type() {
+    state.primitive_type_idx++;
+    if (state.primitive_type_idx > NUM_PRIMITIVE_TYPES-1) {
+        state.primitive_type_idx = 0;
+    }
+    printf("curr prim type: %d\n", state.primitive_type_idx);
 }

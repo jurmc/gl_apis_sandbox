@@ -1,5 +1,4 @@
-#include "diamond.h"
-
+#include "mesh.h"
 #define VECMATH_GENERICS
 #define VECMATH_IMPLEMENTATION
 #include "vecmath.h"
@@ -15,10 +14,30 @@
 sg_primitive_type primitive_types[] = {SG_PRIMITIVETYPE_POINTS, SG_PRIMITIVETYPE_LINES, SG_PRIMITIVETYPE_TRIANGLES};
 #define NUM_PRIMITIVE_TYPES sizeof(primitive_types)/sizeof(primitive_types[0])
 
+sg_primitive_type sg_primitive_type_from_mesh_type(mesh_primitive_type_t type) {
+    switch (type) {
+        case MESH_PRIM_POINTS:
+            return SG_PRIMITIVETYPE_POINTS;
+            break;
+
+        case MESH_PRIM_LINES:
+            return SG_PRIMITIVETYPE_LINES;
+            break;
+
+        case MESH_PRIM_TRIANGLES:
+            return SG_PRIMITIVETYPE_TRIANGLES;
+            break;
+
+        default:
+            fprintf(stderr, "Invalid primitive type\n");
+            exit(1);
+    }
+}
+
 void switch_primitive_type();
 
 static struct {
-    size_t curr_primitive_type_idx; 
+    mesh_primitive_type_t curr_primitive_type_idx; 
 
     sg_pass_action pass_action;
 
@@ -27,16 +46,17 @@ static struct {
     struct {
         sg_buffer ibuf;
         sg_pipeline pip;
+        int num_elements;
     } prim[NUM_PRIMITIVE_TYPES];
 
 } state;
 
-diamond_t diamond;
+mesh_t diamond;
 
 static void init(void) {
     gen_diamond(&diamond);
 
-    state.curr_primitive_type_idx = 0;
+    state.curr_primitive_type_idx = MESH_PRIM_POINTS;
 
     sg_setup(&(sg_desc){
         .environment = sglue_environment(),
@@ -51,14 +71,25 @@ static void init(void) {
     // a shader
     sg_shader shd = sg_make_shader(sokol_diamond_shader_desc(sg_query_backend()));
 
-    sg_buffer buff = sg_make_buffer(&(sg_buffer_desc){
-            .usage.index_buffer = true,
-            .data = {.ptr = diamond.indices, .size = diamond.indices_size},
-            .label = "diamond-indices",
-            });
-    for (int i = 0; i < NUM_PRIMITIVE_TYPES; i++) {
+
+    for (int i = 0; i < NUM_PRIMITIVE_TYPES-1; i++) { // TODO: why this stuff fails if i = MESH_PRIM_TRIANGLES
+        sg_primitive_type prim_type = sg_primitive_type_from_mesh_type(i);
         // index buffer
-        state.prim[i].ibuf = buff;
+        sg_buffer buff = sg_make_buffer(&(sg_buffer_desc){
+                .usage.index_buffer = true,
+                .data = {
+                  .ptr = diamond.prim[prim_type].indices,
+                  .size = diamond.prim[prim_type].indices_size,
+                },
+                .label = "diamond-indices",
+                });
+        if (SG_PRIMITIVETYPE_POINTS == prim_type) {
+            state.prim[i].num_elements = diamond.vertices_num;
+            state.prim[i].ibuf.id = SG_INVALID_ID;
+        } else {
+            state.prim[i].num_elements = diamond.prim[prim_type].indices_num;
+            state.prim[i].ibuf = buff;
+        }
 
         // pipeline
         state.prim[i].pip = sg_make_pipeline(&(sg_pipeline_desc){
@@ -68,8 +99,8 @@ static void init(void) {
                         }
                 },
                 .shader = shd,
-                .index_type = SG_INDEXTYPE_UINT16,
-                .primitive_type = SG_PRIMITIVETYPE_LINES,
+                .index_type = (SG_PRIMITIVETYPE_POINTS == prim_type) ? SG_INDEXTYPE_NONE : SG_INDEXTYPE_UINT16,
+                .primitive_type = prim_type,
                 .cull_mode = SG_CULLMODE_NONE,
                 .depth = {
                     .compare = SG_COMPAREFUNC_LESS_EQUAL,
@@ -83,6 +114,8 @@ static void init(void) {
     state.pass_action = (sg_pass_action) {
         .colors[0] = { .load_action = SG_LOADACTION_CLEAR, .clear_value = { 0.2f, 0.2f, 0.2f, 1.0f } }
     };
+
+    printf("prim type: %d\n", state.curr_primitive_type_idx);
 }
 
 static void frame(void) {
@@ -90,7 +123,7 @@ static void frame(void) {
     static float time = 0;
     time += (float)(sapp_frame_duration());
     const mat44_t rot_x = mat44_rotation_x(VECMATH_PI/4.0);
-    const mat44_t rot_y = mat44_rotation_y(time/6.0);
+    //const mat44_t rot_y = mat44_rotation_y(time/6.0);
     const mat44_t rot_z = mat44_rotation_z(time/6.0);
     const mat44_t rot = vm_mul(rot_z, rot_x);
     const vs_params_t vs_params = {
@@ -104,7 +137,7 @@ static void frame(void) {
             .index_buffer = state.prim[state.curr_primitive_type_idx].ibuf,
     });
     sg_apply_uniforms(UB_vs_params, &SG_RANGE(vs_params));
-    sg_draw(0, diamond.indices_num, 1);
+    sg_draw(0, state.prim[state.curr_primitive_type_idx].num_elements, 1);
     sg_end_pass();
     sg_commit();
 }

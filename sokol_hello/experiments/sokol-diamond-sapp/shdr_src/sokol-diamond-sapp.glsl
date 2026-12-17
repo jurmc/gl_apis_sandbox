@@ -14,6 +14,7 @@ out vec2 uv;
 
 void main() {
     gl_Position = rot * pos;
+    gl_PointSize = 8.0;
     color = color0;
     uv = texcoord0 * 3.0;
 }

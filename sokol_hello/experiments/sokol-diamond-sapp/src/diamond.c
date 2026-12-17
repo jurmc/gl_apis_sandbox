@@ -1,12 +1,14 @@
-#include "diamond.h"
+#include "mesh.h"
 #include "sokol_gfx.h"
+
+#define VECMATH_GENERICS
+#include "vecmath.h"
 
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <stddef.h>
 
-#define VECMATH_GENERICS
-#include "vecmath.h"
 
 #define NUM_RING_VERTICES 8 
 #define NUM_VERTICES 2*NUM_RING_VERTICES 
@@ -14,7 +16,7 @@
 //                  inner ring joints    intra ring joints
 #define NUM_INDICES 2*NUM_LINES        + 2*NUM_LINES
 
-void gen_diamond(diamond_t* d) {
+void gen_diamond(mesh_t* d) {
     static float v[1000];     // TODO: compute size?
     static uint16_t i[1000];  // TODO: compute size?
     size_t k = 0;
@@ -24,12 +26,6 @@ void gen_diamond(diamond_t* d) {
     float angle_beg = 0.0;
     float angle_end = 360.0;
     float angle_step = (angle_end-angle_beg)/NUM_RING_VERTICES;
-
-    const int lower_tip_idx = 0;
-    const int upper_tip_idx = 3;
-    const int ring1_idx = upper_tip_idx + 3;
-    const int ring2_idx = ring1_idx + 3*NUM_RING_VERTICES;
-    const int ring3_idx = ring2_idx + 3*NUM_RING_VERTICES;
 
     int beg, end;
 
@@ -68,7 +64,18 @@ void gen_diamond(diamond_t* d) {
     d->vertices = v;
     d->vertices_num = num_vertices;
     d->vertices_size = sizeof(float) * num_vertices * 3;
-    d->indices = i;
-    d->indices_num = num_indices;
-    d->indices_size = sizeof(uint16_t) * num_indices;
+
+    // TODO: at the moment these are still LINES
+    d->prim[MESH_PRIM_POINTS].indices = nullptr;
+    d->prim[MESH_PRIM_POINTS].indices_num = 0;
+    d->prim[MESH_PRIM_POINTS].indices_size = 0;
+    
+    d->prim[MESH_PRIM_LINES].indices = i;
+    d->prim[MESH_PRIM_LINES].indices_num = num_indices;
+    d->prim[MESH_PRIM_LINES].indices_size = sizeof(uint16_t) * num_indices;
+
+    // TODO: at the moment these are still LINES
+    d->prim[MESH_PRIM_TRIANGLES].indices = i;
+    d->prim[MESH_PRIM_TRIANGLES].indices_num = num_indices;
+    d->prim[MESH_PRIM_TRIANGLES].indices_size = sizeof(uint16_t) * num_indices;
 }

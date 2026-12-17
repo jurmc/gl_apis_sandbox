@@ -1,3 +1,4 @@
+- Try to enable logs/traces of sokol_gfx
 - Generate (and render) diamond with the use TRIANGLES
 - Add imgui to control active primitive type
 - When trangles are ready, add lighting source and use it in fragment shader

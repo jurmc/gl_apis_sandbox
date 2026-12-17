@@ -1,3 +1,5 @@
-- Add proper code for population state.prim[POINTS], at the same time state.prim[LINES] should still work as it works now
+- Generate (and render) diamond with the use TRIANGLES
+- Add imgui to control active primitive type
+- When trangles are ready, add lighting source and use it in fragment shader
 - Experiement with nob build:
   - includes harcoded in nob.c

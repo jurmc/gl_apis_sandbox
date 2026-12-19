@@ -1,13 +1,16 @@
 #define SOKOL_IMPL
 #define SOKOL_GLCORE
-
 #include "sokol_app.h"
 #include "sokol_gfx.h"
 #include "sokol_log.h"
 #include "sokol_glue.h"
+
 #define VECMATH_GENERICS
 #include "vecmath.h"
-#include "sokol-template-sapp.glsl.h"
+#include "sokol-textures-sapp.glsl.h"
+
+#define STB_IMAGE_IMPLEMENTATION
+#include "stb_image.h"
 
 static struct {
     sg_pass_action pass_action;
@@ -22,10 +25,11 @@ static void init(void) {
     });
 
     float vertices[] = {
-        // pos                 // color
-        -0.5f, -0.5f, 0.5f,  1.0f, 0.0f, 0.0f, 1.0f,
-         0.5f, -0.5f, 0.5f,  0.0f, 1.0f, 0.0f, 1.0f,
-         0.0f,  0.5f, 0.5f,  0.0f, 0.0f, 1.0f, 1.0f,
+        // pos                 // color              // uv
+        -0.5f, -0.5f, 0.5f,  1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f,
+         0.5f, -0.5f, 0.5f,  0.0f, 1.0f, 0.0f, 1.0f, 1.0f, 0.0f,
+         0.5f,  0.5f, 0.5f,  0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f,
+        -0.5f,  0.5f, 0.5f,  1.0f, 1.0f, 1.0f, 1.0f, 0.0f, 1.0f,
     };
     state.bind.vertex_buffers[0] = sg_make_buffer(&(sg_buffer_desc){
         .data = SG_RANGE(vertices),
@@ -33,11 +37,42 @@ static void init(void) {
     });
 
     // create an index buffer for the cube
-    uint16_t indices[] = { 0, 1, 2 };
+    uint16_t indices[] = {
+        0, 1, 2,
+        0, 2, 3,
+    };
     state.bind.index_buffer = sg_make_buffer(&(sg_buffer_desc){
         .usage.index_buffer = true,
         .data = SG_RANGE(indices),
         .label = "triangle-indices"
+    });
+
+    int w, h, n;
+    int req_channels_num = 4;
+
+    stbi_set_flip_vertically_on_load(true);
+    unsigned char *data = stbi_load("/home/jurmc/karol.jpg", &w, &h, &n, req_channels_num);
+    printf("w: %d, h: %d, n: %d\n", w, h, n);
+    sg_image image = sg_make_image(&(sg_image_desc){
+            .width = w,
+            .height = h,
+            .pixel_format = SG_PIXELFORMAT_RGBA8,
+            .data = {
+                    .ptr = data,
+                    .size = (size_t)(w * h * req_channels_num),
+                },
+            .label = "jpg-image",
+            });
+    stbi_image_free(data);
+
+    state.bind.views[VIEW_tex] = sg_make_view(&(sg_view_desc){
+        .texture = { .image = image, },
+        .label = "jpg-texture-view",
+    });
+
+    state.bind.samplers[SMP_smp] = sg_make_sampler(&(sg_sampler_desc){
+                .min_filter = SG_FILTER_LINEAR,
+                .mag_filter = SG_FILTER_LINEAR,
     });
 
     // a shader
@@ -48,7 +83,8 @@ static void init(void) {
         .layout = {
             .attrs = {
                 [ATTR_sokol_template_pos].format = SG_VERTEXFORMAT_FLOAT3,
-                [ATTR_sokol_template_color0].format = SG_VERTEXFORMAT_FLOAT4
+                [ATTR_sokol_template_color0].format = SG_VERTEXFORMAT_FLOAT4,
+                [ATTR_sokol_template_texcoord0].format = SG_VERTEXFORMAT_FLOAT2,
             }
         },
         .shader = shd,
@@ -71,7 +107,7 @@ static void frame(void) {
     sg_begin_pass(&(sg_pass) { .action = state.pass_action, .swapchain = sglue_swapchain() });
     sg_apply_pipeline(state.pip);
     sg_apply_bindings(&state.bind);
-    sg_draw(0, 3, 1);
+    sg_draw(0, 6, 1);
     sg_end_pass();
     sg_commit();
 }

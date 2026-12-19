@@ -48,7 +48,7 @@ static void init(void) {
         .layout = {
             .attrs = {
                 [ATTR_sokol_template_pos].format = SG_VERTEXFORMAT_FLOAT3,
-                [ATTR_sokol_template_color0].format = SG_VERTEXFORMAT_FLOAT4
+                [ATTR_sokol_template_color0].format = SG_VERTEXFORMAT_FLOAT4,
             }
         },
         .shader = shd,

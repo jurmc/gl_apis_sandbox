@@ -1,7 +1,7 @@
 //------------------------------------------------------------------------------
-#pragma sokol @ctype mat4 mat44_t
+@ctype mat4 mat44_t
 
-#pragma sokol @vs vs
+@vs vs
 in vec4 pos;
 in vec4 color0;
 in vec2 texcoord0;
@@ -14,9 +14,9 @@ void main() {
     color = color0;
     uv = texcoord0 * 3.0;
 }
-#pragma sokol @end
+@end
 
-#pragma sokol @fs fs
+@fs fs
 
 in vec4 color;
 in vec2 uv;
@@ -25,6 +25,6 @@ out vec4 frag_color;
 void main() {
     frag_color = color;
 }
-#pragma sokol @end
+@end
 
-#pragma sokol @program sokol_template vs fs
+@program sokol_template vs fs

@@ -2,6 +2,10 @@
 @ctype mat4 mat44_t
 
 @vs vs
+layout(binding=0) uniform vs_params {
+    mat4 proj;
+};
+
 in vec4 pos;
 in vec4 color0;
 in vec2 texcoord0;
@@ -10,15 +14,15 @@ out vec4 color;
 out vec2 uv;
 
 void main() {
-    gl_Position = pos;
+    gl_Position = proj * pos;
     color = color0;
     uv = texcoord0;
 }
 @end
 
 @fs fs
-layout(binding=0) uniform texture2D tex;
-layout(binding=0) uniform sampler smp;
+layout(binding=1) uniform texture2D tex;
+layout(binding=1) uniform sampler smp;
 
 in vec4 color;
 in vec2 uv;

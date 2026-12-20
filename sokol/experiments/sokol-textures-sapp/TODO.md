@@ -1,3 +1,1 @@
-- Rotated textured object a little bit aroun y-axis
-- Use projection matrix
-
+- Use proper mvp transformation, with rotations aroung model axes (currently we rotate around world axes)

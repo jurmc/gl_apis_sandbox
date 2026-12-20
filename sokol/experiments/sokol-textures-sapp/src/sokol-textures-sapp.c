@@ -17,7 +17,7 @@ typedef struct win_resolution_t {
 } win_resolution_t;
 
 static struct {
-    win_resolution_t win_resolution;
+    vs_params_t vs_params;
     sg_pass_action pass_action;
     sg_pipeline pip;
     sg_bindings bind;
@@ -112,6 +112,7 @@ static void frame(void) {
     sg_begin_pass(&(sg_pass) { .action = state.pass_action, .swapchain = sglue_swapchain() });
     sg_apply_pipeline(state.pip);
     sg_apply_bindings(&state.bind);
+    sg_apply_uniforms(UB_vs_params, &SG_RANGE(state.vs_params));
     sg_draw(0, 6, 1);
     sg_end_pass();
     sg_commit();
@@ -123,9 +124,17 @@ static void cleanup(void) {
 
 void input(const sapp_event* ev) {
     if (ev->type == SAPP_EVENTTYPE_RESIZED) {
-        state.win_resolution.w = ev->window_width;
-        state.win_resolution.h = ev->window_height;
-        printf("resize event: %d, %d\n", state.win_resolution.w, state.win_resolution.h);
+        float w = ev->window_width;
+        float h = ev->window_height;
+        mat44_t ortho_proj;
+        if (w > h) {
+            float aspect_ratio = (float)ev->window_width/(float)ev->window_height;
+            ortho_proj = mat44_ortho_rh(1.0*aspect_ratio, 1.0, 0.1, 100.0);
+        } else {
+            float aspect_ratio = (float)ev->window_height/(float)ev->window_width;
+            ortho_proj = mat44_ortho_rh(1.0, 1.0*aspect_ratio, 0.1, 100.0);
+        }
+        state.vs_params.proj = ortho_proj;
     }
     if (ev->key_code == SAPP_KEYCODE_ESCAPE) {
         sapp_quit();

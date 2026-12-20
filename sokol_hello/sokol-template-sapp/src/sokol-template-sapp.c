@@ -96,6 +96,7 @@ sapp_desc sokol_main(int argc, char* argv[]) {
         .width = 800,
         .height = 600,
         .sample_count = 4,
+        .gl = { .major_version = 4, .minor_version = 1 },
         .window_title = "sokol-template-sapp",
         .icon.sokol_default = true,
         .logger.func = slog_func,

@@ -12,7 +12,12 @@
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"
 
+typedef struct win_resolution_t {
+    int w, h;
+} win_resolution_t;
+
 static struct {
+    win_resolution_t win_resolution;
     sg_pass_action pass_action;
     sg_pipeline pip;
     sg_bindings bind;
@@ -117,6 +122,11 @@ static void cleanup(void) {
 }
 
 void input(const sapp_event* ev) {
+    if (ev->type == SAPP_EVENTTYPE_RESIZED) {
+        state.win_resolution.w = ev->window_width;
+        state.win_resolution.h = ev->window_height;
+        printf("resize event: %d, %d\n", state.win_resolution.w, state.win_resolution.h);
+    }
     if (ev->key_code == SAPP_KEYCODE_ESCAPE) {
         sapp_quit();
     }

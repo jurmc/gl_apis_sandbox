@@ -29,12 +29,15 @@ static void init(void) {
         .logger.func = slog_func,
     });
 
+    //state.vs_params.model = mat44_identity();
+    state.vs_params.model = mat44_rotation_y(VECMATH_PI/8.0);
+
     float vertices[] = {
         // pos                 // color              // uv
-        -0.5f, -0.5f, 0.5f,  1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f,
-         0.5f, -0.5f, 0.5f,  0.0f, 1.0f, 0.0f, 1.0f, 1.0f, 0.0f,
-         0.5f,  0.5f, 0.5f,  0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f,
-        -0.5f,  0.5f, 0.5f,  1.0f, 1.0f, 1.0f, 1.0f, 0.0f, 1.0f,
+        -0.5f, -0.5f, -2.5f,  1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f,
+         0.5f, -0.5f, -2.5f,  0.0f, 1.0f, 0.0f, 1.0f, 1.0f, 0.0f,
+         0.5f,  0.5f, -2.5f,  0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f,
+        -0.5f,  0.5f, -2.5f,  1.0f, 1.0f, 1.0f, 1.0f, 0.0f, 1.0f,
     };
     state.bind.vertex_buffers[0] = sg_make_buffer(&(sg_buffer_desc){
         .data = SG_RANGE(vertices),
@@ -126,15 +129,15 @@ void input(const sapp_event* ev) {
     if (ev->type == SAPP_EVENTTYPE_RESIZED) {
         float w = ev->window_width;
         float h = ev->window_height;
-        mat44_t ortho_proj;
         if (w > h) {
-            float aspect_ratio = (float)ev->window_width/(float)ev->window_height;
-            ortho_proj = mat44_ortho_rh(1.0*aspect_ratio, 1.0, 0.1, 100.0);
+            float aspect = (float)ev->window_width/(float)ev->window_height;
+            //state.vs_params.proj = mat44_ortho_rh(1.0*aspect, 1.0, 0.01, 10.0);
+            state.vs_params.proj = mat44_perspective_fov_rh(VECMATH_PI/3.0, aspect, 0.01, 10.0f);
         } else {
-            float aspect_ratio = (float)ev->window_height/(float)ev->window_width;
-            ortho_proj = mat44_ortho_rh(1.0, 1.0*aspect_ratio, 0.1, 100.0);
+            float aspect = (float)ev->window_height/(float)ev->window_width;
+            //state.vs_params.proj = mat44_ortho_rh(1.0, 1.0*aspect, 0.01, 10.0);
+            state.vs_params.proj = mat44_perspective_fov_rh(VECMATH_PI/3.0, aspect, 0.01, 10.0f);
         }
-        state.vs_params.proj = ortho_proj;
     }
     if (ev->key_code == SAPP_KEYCODE_ESCAPE) {
         sapp_quit();

@@ -4,14 +4,14 @@ BIN_DIR := bin
 SHDR_SRC_DIR := shdr_src
 SHDR_GEN_DIR := shdr_gen
 
-TARGET = $(BIN_DIR)/sokol_hello
+TARGET = $(BIN_DIR)/sokol-template-glfw
 
 CC := gcc
-CFLAGS := -MP -MMD -I include -I ../sokol -I ../sokol-samples/ -I $(SHDR_GEN_DIR)/
+CFLAGS := -MP -MMD -I include -I ~/sokol/sokol -I ~/sokol/sokol-samples/ -I $(SHDR_GEN_DIR)/
 LDFLAGS := -ggdb -lm -lX11 -lXi -lGL -lXcursor -lglfw
 
-SHDC := ../sokol-tools/.fibs/dist/linux-make-release/sokol-shdc
-SHDC_FLAGS = -l glsl430
+SHDC := sokol-shdc
+SHDC_FLAGS = -l glsl410
 
 SRCS := $(wildcard $(SRC_DIR)/*.c)
 OBJS := $(patsubst $(SRC_DIR)/%.c, $(OBJ_DIR)/%.o, $(SRCS))

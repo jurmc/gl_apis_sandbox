@@ -5,14 +5,14 @@
 
 #include "sokol_gfx.h"
 #include "sokol_log.h"
-#include "sokol_hello.glsl.h"
+#include "sokol-template-glfw.glsl.h"
 
 #include "GLFW/glfw3.h"
 #include "glfw/glfw_glue.h"
 
 int main(void) {
     glfw_init(&(glfw_desc_t){
-            .title = "hello sokol (glfw)",
+            .title = "sokol-template-glfw",
             .width = 640,
             .height = 480,
             .no_depth_buffer = true,

@@ -1,1 +1,0 @@
-- Use proper mvp transformation, with rotations aroung model axes (currently we rotate around world axes)

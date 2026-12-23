@@ -7,7 +7,7 @@ SHDR_GEN_DIR := shdr_gen
 TARGET = $(BIN_DIR)/sokol-textures-sapp
 
 CC := gcc
-CFLAGS := -MP -MMD -I hdr -I ~/sokol/sokol -I $(SHDR_GEN_DIR)/ -Wall
+CFLAGS := -ggdb -MP -MMD -I hdr -I ~/sokol/sokol -I $(SHDR_GEN_DIR)/ -Wall
 LDFLAGS := -ggdb -lm -lpthread -lX11 -lXi -lGL -lXcursor
 
 SHDC := sokol-shdc

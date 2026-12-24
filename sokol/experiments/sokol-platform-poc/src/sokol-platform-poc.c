@@ -1,3 +1,5 @@
+#include "tiles.h"
+
 #include "sokol_app.h"
 #include "sokol_gfx.h"
 #include "sokol_log.h"
@@ -8,8 +10,15 @@
 
 #include "sokol-platform-poc.glsl.h"
 
+#include <stdio.h>
+#include <assert.h>
+
 static struct {
     float rx, ry;
+
+    int tiles_num;
+    tile_t *tiles;
+
     sg_pass_action pass_action;
     sg_pipeline pip;
     sg_bindings bind;
@@ -21,9 +30,11 @@ typedef struct {
     int16_t u, v;
 } vertex_t;
 
-static vs_params_t compute_vsparams(float rx, float ry);
+static vs_params_t compute_vsparams(float tx, float rx, float ry);
 
 static void init(void) {
+    state.tiles_num = gen_tiles(&state.tiles);
+
     sg_setup(&(sg_desc){
         .environment = sglue_environment(),
         .logger.func = slog_func,
@@ -40,35 +51,35 @@ static void init(void) {
     // and WebGL2 / GLES2 don't support integer vertex shader inputs.
     vertex_t vertices[] = {
         /* pos                  color       uvs */
-        { -1.0f, -0.25f, -0.25f,  0xFF0000FF,     0,     0 },
-        {  1.0f, -0.25f, -0.25f,  0xFF0000FF, 32767,     0 },
-        {  1.0f,  0.25f, -0.25f,  0xFF0000FF, 32767, 32767 },
-        { -1.0f,  0.25f, -0.25f,  0xFF0000FF,     0, 32767 },
+        { -1.0f, -1.0f, -1.0f,  0xFF0000FF,     0,     0 },
+        {  1.0f, -1.0f, -1.0f,  0xFF0000FF, 32767,     0 },
+        {  1.0f,  1.0f, -1.0f,  0xFF0000FF, 32767, 32767 },
+        { -1.0f,  1.0f, -1.0f,  0xFF0000FF,     0, 32767 },
 
-        { -1.0f, -0.25f,  0.25f,  0xFF00FF00,     0,     0 },
-        {  1.0f, -0.25f,  0.25f,  0xFF00FF00, 32767,     0 },
-        {  1.0f,  0.25f,  0.25f,  0xFF00FF00, 32767, 32767 },
-        { -1.0f,  0.25f,  0.25f,  0xFF00FF00,     0, 32767 },
+        { -1.0f, -1.0f,  1.0f,  0xFF00FF00,     0,     0 },
+        {  1.0f, -1.0f,  1.0f,  0xFF00FF00, 32767,     0 },
+        {  1.0f,  1.0f,  1.0f,  0xFF00FF00, 32767, 32767 },
+        { -1.0f,  1.0f,  1.0f,  0xFF00FF00,     0, 32767 },
 
-        { -1.0f, -0.25f, -0.25f,  0xFFFF0000,     0,     0 },
-        { -1.0f,  0.25f, -0.25f,  0xFFFF0000, 32767,     0 },
-        { -1.0f,  0.25f,  0.25f,  0xFFFF0000, 32767, 32767 },
-        { -1.0f, -0.25f,  0.25f,  0xFFFF0000,     0, 32767 },
+        { -1.0f, -1.0f, -1.0f,  0xFFFF0000,     0,     0 },
+        { -1.0f,  1.0f, -1.0f,  0xFFFF0000, 32767,     0 },
+        { -1.0f,  1.0f,  1.0f,  0xFFFF0000, 32767, 32767 },
+        { -1.0f, -1.0f,  1.0f,  0xFFFF0000,     0, 32767 },
 
-        {  1.0f, -0.25f, -0.25f,  0xFFFF007F,     0,     0 },
-        {  1.0f,  0.25f, -0.25f,  0xFFFF007F, 32767,     0 },
-        {  1.0f,  0.25f,  0.25f,  0xFFFF007F, 32767, 32767 },
-        {  1.0f, -0.25f,  0.25f,  0xFFFF007F,     0, 32767 },
+        {  1.0f, -1.0f, -1.0f,  0xFFFF007F,     0,     0 },
+        {  1.0f,  1.0f, -1.0f,  0xFFFF007F, 32767,     0 },
+        {  1.0f,  1.0f,  1.0f,  0xFFFF007F, 32767, 32767 },
+        {  1.0f, -1.0f,  1.0f,  0xFFFF007F,     0, 32767 },
 
-        { -1.0f, -0.25f, -0.25f,  0xFFFF7F00,     0,     0 },
-        { -1.0f, -0.25f,  0.25f,  0xFFFF7F00, 32767,     0 },
-        {  1.0f, -0.25f,  0.25f,  0xFFFF7F00, 32767, 32767 },
-        {  1.0f, -0.25f, -0.25f,  0xFFFF7F00,     0, 32767 },
+        { -1.0f, -1.0f, -1.0f,  0xFFFF7F00,     0,     0 },
+        { -1.0f, -1.0f,  1.0f,  0xFFFF7F00, 32767,     0 },
+        {  1.0f, -1.0f,  1.0f,  0xFFFF7F00, 32767, 32767 },
+        {  1.0f, -1.0f, -1.0f,  0xFFFF7F00,     0, 32767 },
 
-        { -1.0f,  0.25f, -0.25f,  0xFF007FFF,     0,     0 },
-        { -1.0f,  0.25f,  0.25f,  0xFF007FFF, 32767,     0 },
-        {  1.0f,  0.25f,  0.25f,  0xFF007FFF, 32767, 32767 },
-        {  1.0f,  0.25f, -0.25f,  0xFF007FFF,     0, 32767 },
+        { -1.0f,  1.0f, -1.0f,  0xFF007FFF,     0,     0 },
+        { -1.0f,  1.0f,  1.0f,  0xFF007FFF, 32767,     0 },
+        {  1.0f,  1.0f,  1.0f,  0xFF007FFF, 32767, 32767 },
+        {  1.0f,  1.0f, -1.0f,  0xFF007FFF,     0, 32767 },
     };
     state.bind.vertex_buffers[0] = sg_make_buffer(&(sg_buffer_desc){
         .data = SG_RANGE(vertices),
@@ -152,13 +163,17 @@ static void frame(void) {
     const float t = (float)(sapp_frame_duration() * 60.0);
     state.rx += 0.2f * t;
     state.ry += 0.4f * t;
-    const vs_params_t vs_params = compute_vsparams(state.rx, state.ry);
 
     sg_begin_pass(&(sg_pass) { .action = state.pass_action, .swapchain = sglue_swapchain() });
     sg_apply_pipeline(state.pip);
     sg_apply_bindings(&state.bind);
-    sg_apply_uniforms(UB_vs_params, &SG_RANGE(vs_params));
-    sg_draw(0, 36, 1);
+    for (int i = 0; i < state.tiles_num; i++) {
+        float tx = state.tiles[i].pos.x;
+        const vs_params_t vs_params = compute_vsparams(tx, state.rx, state.ry);
+        sg_apply_uniforms(UB_vs_params, &SG_RANGE(vs_params));
+        // TODO: we need model matrix to be updated in uniforms I think
+        sg_draw(0, 36, 1);
+    }
     sg_end_pass();
     sg_commit();
 }
@@ -167,15 +182,19 @@ static void cleanup(void) {
     sg_shutdown();
 }
 
-static vs_params_t compute_vsparams(float rx, float ry) {
+static vs_params_t compute_vsparams(float tx, float rx, float ry) {
     const float w = sapp_widthf();
     const float h = sapp_heightf();
-    mat44_t proj = mat44_perspective_fov_rh(vm_radians(60.0f), w/h, 0.01f, 10.0f);
-    mat44_t view = mat44_look_at_rh(vec3(0.0f, 1.5f, 4.0f+ 2.0*vm_sin(vm_radians(rx))), vec3(0.0f, 0.0f, 0.0f), vec3(0.0f, 1.0f, 0.0f));
+    mat44_t proj = mat44_perspective_fov_rh(vm_radians(68.0f), w/h, 0.01f, 100.0f);
+    mat44_t view = mat44_look_at_rh(vec3(0.0f, 1.5f, 8.0f+ 2.0*vm_sin(vm_radians(rx))), vec3(0.0f, 0.0f, 0.0f), vec3(0.0f, 1.0f, 0.0f));
     mat44_t view_proj = vm_mul(view, proj);
     mat44_t rxm = mat44_rotation_x(vm_radians(rx));
     mat44_t rym = mat44_rotation_y(vm_radians(ry));
-    mat44_t model = vm_mul(rym, rxm);
+
+    mat44_t model = mat44_identity();
+    model = vm_mul(rym, rxm);
+    model = mat44_mul_mat44(mat44_translation(tx, 0.0, 0.0), model);
+    
     return (vs_params_t){ .mvp = vm_mul(model, view_proj) };
 }
 

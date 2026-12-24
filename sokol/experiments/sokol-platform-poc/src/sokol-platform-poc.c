@@ -1,18 +1,12 @@
-//------------------------------------------------------------------------------
-//  texcube-sapp.c
-//  Texture creation, rendering with texture, packed vertex components.
-//------------------------------------------------------------------------------
-//
-#define SOKOL_IMPL
-#define SOKOL_GLCORE
-
 #include "sokol_app.h"
 #include "sokol_gfx.h"
 #include "sokol_log.h"
 #include "sokol_glue.h"
+
 #define VECMATH_GENERICS
 #include "vecmath.h"
-#include "texcube-sapp.glsl.h"
+
+#include "sokol-platform-poc.glsl.h"
 
 static struct {
     float rx, ry;
@@ -120,15 +114,15 @@ static void init(void) {
     });
 
     // a shader
-    sg_shader shd = sg_make_shader(texcube_shader_desc(sg_query_backend()));
+    sg_shader shd = sg_make_shader(platform_shader_desc(sg_query_backend()));
 
     // a pipeline state object
     state.pip = sg_make_pipeline(&(sg_pipeline_desc){
         .layout = {
             .attrs = {
-                [ATTR_texcube_pos].format = SG_VERTEXFORMAT_FLOAT3,
-                [ATTR_texcube_color0].format = SG_VERTEXFORMAT_UBYTE4N,
-                [ATTR_texcube_texcoord0].format = SG_VERTEXFORMAT_SHORT2N
+                [ATTR_platform_pos].format = SG_VERTEXFORMAT_FLOAT3,
+                [ATTR_platform_color0].format = SG_VERTEXFORMAT_UBYTE4N,
+                [ATTR_platform_texcoord0].format = SG_VERTEXFORMAT_SHORT2N
             }
         },
         .shader = shd,
@@ -145,6 +139,12 @@ static void init(void) {
     state.pass_action = (sg_pass_action) {
         .colors[0] = { .load_action = SG_LOADACTION_CLEAR, .clear_value = { 0.2f, 0.2f, 0.2f, 1.0f } }
     };
+}
+
+void input(const sapp_event* evt) {
+    if (evt->key_code == SAPP_KEYCODE_ESCAPE) {
+        sapp_quit();
+    }
 }
 
 static void frame(void) {
@@ -185,6 +185,7 @@ sapp_desc sokol_main(int argc, char* argv[]) {
         .init_cb = init,
         .frame_cb = frame,
         .cleanup_cb = cleanup,
+        .event_cb = input,
         .width = 800,
         .height = 600,
         .sample_count = 4,

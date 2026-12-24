@@ -4,13 +4,13 @@ BIN_DIR := bin
 SHDR_SRC_DIR := shdr_src
 SHDR_GEN_DIR := shdr_gen
 
-TARGET = $(BIN_DIR)/texcube
+TARGET = $(BIN_DIR)/sokol-platform-poc
 
 CC := gcc
-CFLAGS := -MP -MMD -I include -I ../../sokol -I $(SHDR_GEN_DIR)/
+CFLAGS := -MP -MMD -I include -I ~/sokol/sokol/ -I /home/jurmc/sokol/mattiasg_libs -I $(SHDR_GEN_DIR)/
 LDFLAGS := -ggdb -lm -lX11 -lXi -lGL -lXcursor -lglfw
 
-SHDC := ../../sokol-tools/.fibs/dist/linux-make-release/sokol-shdc
+SHDC := sokol-shdc
 SHDC_FLAGS = -l glsl430
 
 SRCS := $(wildcard $(SRC_DIR)/*.c)

@@ -1,9 +1,3 @@
-//------------------------------------------------------------------------------
-//  Shader code for texcube-sapp sample.
-//
-//  NOTE: This source file also uses the '#pragma sokol' form of the
-//  custom tags.
-//------------------------------------------------------------------------------
 #pragma sokol @ctype mat4 mat44_t
 
 #pragma sokol @vs vs
@@ -38,4 +32,4 @@ void main() {
 }
 #pragma sokol @end
 
-#pragma sokol @program texcube vs fs
+#pragma sokol @program platform vs fs

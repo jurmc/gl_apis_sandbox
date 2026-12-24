@@ -7,7 +7,7 @@ SHDR_GEN_DIR := shdr_gen
 TARGET = $(BIN_DIR)/sokol-template-sapp
 
 CC := gcc
-CFLAGS := -MP -MMD -I hdr -I ~/sokol/sokol -I $(SHDR_GEN_DIR)/ -Wall
+CFLAGS := -MP -MMD -I hdr -I ~/sokol/sokol -I /home/jurmc/sokol/mattiasg_libs -I $(SHDR_GEN_DIR)/ -Wall
 LDFLAGS := -ggdb -lm -lpthread -lX11 -lXi -lGL -lXcursor
 
 SHDC := ~/sokol/sokol-tools/.fibs/dist/linux-make-release/sokol-shdc

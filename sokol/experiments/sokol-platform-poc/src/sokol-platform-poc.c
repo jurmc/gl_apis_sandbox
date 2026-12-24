@@ -13,11 +13,18 @@
 #include <stdio.h>
 #include <assert.h>
 
+typedef struct player_t {
+    vec3_t pos;
+    vec3_t vel;
+} player_t;
+
 static struct {
-    float rx, ry;
+    player_t player;
 
     int tiles_num;
     tile_t *tiles;
+
+    float rx, ry;
 
     sg_pass_action pass_action;
     sg_pipeline pip;
@@ -33,6 +40,12 @@ typedef struct {
 static vs_params_t compute_vsparams(float tx, float rx, float ry);
 
 static void init(void) {
+    // TODO: visualize player
+    state.player = (player_t){
+        .pos = {0.0, 0.0, 0.0},
+        .vel = {0.0, 0.0, 0.0},
+    };
+
     state.tiles_num = gen_tiles(&state.tiles);
 
     sg_setup(&(sg_desc){
@@ -171,7 +184,6 @@ static void frame(void) {
         float tx = state.tiles[i].pos.x;
         const vs_params_t vs_params = compute_vsparams(tx, state.rx, state.ry);
         sg_apply_uniforms(UB_vs_params, &SG_RANGE(vs_params));
-        // TODO: we need model matrix to be updated in uniforms I think
         sg_draw(0, 36, 1);
     }
     sg_end_pass();

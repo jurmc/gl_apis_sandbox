@@ -1,4 +1,6 @@
+#include "state.h"
 #include "tiles.h"
+#include "textures.h"
 
 #include "sokol_app.h"
 #include "sokol_gfx.h"
@@ -11,25 +13,10 @@
 #include "sokol-platform-poc.glsl.h"
 
 #include <stdio.h>
+#include <stdint.h>
 #include <assert.h>
 
-typedef struct player_t {
-    vec3_t pos;
-    vec3_t vel;
-} player_t;
-
-static struct {
-    player_t player;
-
-    int tiles_num;
-    tile_t *tiles;
-
-    float rx, ry;
-
-    sg_pass_action pass_action;
-    sg_pipeline pip;
-    sg_bindings bind;
-} state;
+static state_t state;
 
 typedef struct {
     float x, y, z;
@@ -99,6 +86,8 @@ static void init(void) {
         .label = "texcube-vertices"
     });
 
+    init_textures(&state);
+
     // create an index buffer for the cube
     uint16_t indices[] = {
         0, 1, 2,  0, 2, 3,
@@ -112,24 +101,6 @@ static void init(void) {
         .usage.index_buffer = true,
         .data = SG_RANGE(indices),
         .label = "texcube-indices"
-    });
-
-    // create a checkerboard texture and view
-    uint32_t pixels[4*4] = {
-        0xFFFFFFFF, 0xFF000000, 0xFFFFFFFF, 0xFF000000,
-        0xFF000000, 0xFFFFFFFF, 0xFF000000, 0xFFFFFFFF,
-        0xFFFFFFFF, 0xFF000000, 0xFFFFFFFF, 0xFF000000,
-        0xFF000000, 0xFFFFFFFF, 0xFF000000, 0xFFFFFFFF,
-    };
-    sg_image img = sg_make_image(&(sg_image_desc){
-        .width = 4,
-        .height = 4,
-        .data = SG_RANGE(pixels),
-        .label = "texcube-image",
-    });
-    state.bind.views[VIEW_tex] = sg_make_view(&(sg_view_desc){
-        .texture = { .image = img },
-        .label = "texcube-texture-view",
     });
 
     // create a sampler object with default attributes

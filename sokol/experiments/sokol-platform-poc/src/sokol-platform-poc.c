@@ -20,7 +20,6 @@ static state_t state;
 
 typedef struct {
     float x, y, z;
-    uint32_t color;
     int16_t u, v;
 } vertex_t;
 
@@ -40,46 +39,37 @@ static void init(void) {
         .logger.func = slog_func,
     });
 
-    // Cube vertex buffer with packed vertex formats for color and texture coords.
-    // Note that a vertex format which must be portable across all
-    // backends must only use the normalized integer formats
-    // (BYTE4N, UBYTE4N, SHORT2N, SHORT4N), which can be converted
-    // to floating point formats in the vertex shader inputs.
-    //
-    // The reason is that D3D11 cannot convert from non-normalized
-    // formats to floating point inputs (only to integer inputs),
-    // and WebGL2 / GLES2 don't support integer vertex shader inputs.
     vertex_t vertices[] = {
-        /* pos                  color       uvs */
-        { -1.0f, -1.0f, -1.0f,  0xFF0000FF,     0,     0 },
-        {  1.0f, -1.0f, -1.0f,  0xFF0000FF, 32767,     0 },
-        {  1.0f,  1.0f, -1.0f,  0xFF0000FF, 32767, 32767 },
-        { -1.0f,  1.0f, -1.0f,  0xFF0000FF,     0, 32767 },
+        /* pos                 uvs */
+        { -1.0f, -1.0f, -1.0f,     0,     0 },
+        {  1.0f, -1.0f, -1.0f, 32767,     0 },
+        {  1.0f,  1.0f, -1.0f, 32767, 32767 },
+        { -1.0f,  1.0f, -1.0f,     0, 32767 },
 
-        { -1.0f, -1.0f,  1.0f,  0xFF00FF00,     0,     0 },
-        {  1.0f, -1.0f,  1.0f,  0xFF00FF00, 32767,     0 },
-        {  1.0f,  1.0f,  1.0f,  0xFF00FF00, 32767, 32767 },
-        { -1.0f,  1.0f,  1.0f,  0xFF00FF00,     0, 32767 },
+        { -1.0f, -1.0f,  1.0f,     0,     0 },
+        {  1.0f, -1.0f,  1.0f, 32767,     0 },
+        {  1.0f,  1.0f,  1.0f, 32767, 32767 },
+        { -1.0f,  1.0f,  1.0f,     0, 32767 },
 
-        { -1.0f, -1.0f, -1.0f,  0xFFFF0000,     0,     0 },
-        { -1.0f,  1.0f, -1.0f,  0xFFFF0000, 32767,     0 },
-        { -1.0f,  1.0f,  1.0f,  0xFFFF0000, 32767, 32767 },
-        { -1.0f, -1.0f,  1.0f,  0xFFFF0000,     0, 32767 },
+        { -1.0f, -1.0f, -1.0f,     0,     0 },
+        { -1.0f,  1.0f, -1.0f, 32767,     0 },
+        { -1.0f,  1.0f,  1.0f, 32767, 32767 },
+        { -1.0f, -1.0f,  1.0f,     0, 32767 },
 
-        {  1.0f, -1.0f, -1.0f,  0xFFFF007F,     0,     0 },
-        {  1.0f,  1.0f, -1.0f,  0xFFFF007F, 32767,     0 },
-        {  1.0f,  1.0f,  1.0f,  0xFFFF007F, 32767, 32767 },
-        {  1.0f, -1.0f,  1.0f,  0xFFFF007F,     0, 32767 },
+        {  1.0f, -1.0f, -1.0f,     0,     0 },
+        {  1.0f,  1.0f, -1.0f, 32767,     0 },
+        {  1.0f,  1.0f,  1.0f, 32767, 32767 },
+        {  1.0f, -1.0f,  1.0f,     0, 32767 },
 
-        { -1.0f, -1.0f, -1.0f,  0xFFFF7F00,     0,     0 },
-        { -1.0f, -1.0f,  1.0f,  0xFFFF7F00, 32767,     0 },
-        {  1.0f, -1.0f,  1.0f,  0xFFFF7F00, 32767, 32767 },
-        {  1.0f, -1.0f, -1.0f,  0xFFFF7F00,     0, 32767 },
+        { -1.0f, -1.0f, -1.0f,     0,     0 },
+        { -1.0f, -1.0f,  1.0f, 32767,     0 },
+        {  1.0f, -1.0f,  1.0f, 32767, 32767 },
+        {  1.0f, -1.0f, -1.0f,     0, 32767 },
 
-        { -1.0f,  1.0f, -1.0f,  0xFF007FFF,     0,     0 },
-        { -1.0f,  1.0f,  1.0f,  0xFF007FFF, 32767,     0 },
-        {  1.0f,  1.0f,  1.0f,  0xFF007FFF, 32767, 32767 },
-        {  1.0f,  1.0f, -1.0f,  0xFF007FFF,     0, 32767 },
+        { -1.0f,  1.0f, -1.0f,     0,     0 },
+        { -1.0f,  1.0f,  1.0f, 32767,     0 },
+        {  1.0f,  1.0f,  1.0f, 32767, 32767 },
+        {  1.0f,  1.0f, -1.0f,     0, 32767 },
     };
     state.bind.vertex_buffers[0] = sg_make_buffer(&(sg_buffer_desc){
         .data = SG_RANGE(vertices),
@@ -116,7 +106,6 @@ static void init(void) {
         .layout = {
             .attrs = {
                 [ATTR_platform_pos].format = SG_VERTEXFORMAT_FLOAT3,
-                [ATTR_platform_color0].format = SG_VERTEXFORMAT_UBYTE4N,
                 [ATTR_platform_texcoord0].format = SG_VERTEXFORMAT_SHORT2N
             }
         },

@@ -11,23 +11,26 @@ in vec3 color0;
 in vec2 uv0;
 
 out vec3 color;
-out vec2 uv;
+out vec3 uvw;
 
 void main() {
     gl_Position = mvp * vec4(pos0, 1.0);
     color = color0;
-    uv = uv0;
+    uvw = normalize(pos0.xyz);
 }
 @end
 
 @fs fs
+layout(binding=0) uniform textureCube tex;
+layout(binding=0) uniform sampler smp;
 
 in vec3 color;
-in vec2 uv;
+in vec3 uvw;
 out vec4 frag_color;
 
 void main() {
-    frag_color = vec4(color, 1.0);
+    frag_color = texture(samplerCube(tex, smp), uvw);
+    //frag_color = vec4(color, 1.0);
 }
 @end
 

@@ -7,7 +7,11 @@
 #include "vecmath.h"
 #include "sokol-cubemap-sapp.glsl.h"
 
+#define STB_IMAGE_IMPLEMENTATION
+#include "stb/stb_image.h"
+
 static struct {
+    sg_image img;
     sg_pass_action pass_action;
     sg_pipeline pip;
     sg_bindings bind;
@@ -18,13 +22,6 @@ static void init(void) {
         .environment = sglue_environment(),
         .logger.func = slog_func,
     });
-
-//    float vertices[] = {
-//        // pos                 // color
-//        -0.5f, -0.5f, 0.5f,  1.0f, 0.0f, 0.0f, 1.0f,
-//         0.5f, -0.5f, 0.5f,  0.0f, 1.0f, 0.0f, 1.0f,
-//         0.0f,  0.5f, 0.5f,  0.0f, 0.0f, 1.0f, 1.0f,
-//    };
 
     float vertices[] = {
         /* pos                 color        uvs */
@@ -83,6 +80,40 @@ static void init(void) {
         .data = SG_RANGE(indices),
         .label = "triangle-indices"
     });
+
+    int w, h, n;
+    unsigned char *data = stbi_load(
+            "/home/jurmc/assets/itch.io/SBS_-_Sandbox_Style_Terrain_-_Texture_Pack/Textures/Bricks/Stone Brick 2.png",
+            &w, &h, &n, 0); 
+    size_t face_size = sizeof(unsigned char) * w * h * n;
+    assert(n == 4);
+    unsigned char *cubemap_data = calloc(6, face_size);
+    unsigned char *dest_ptr = cubemap_data;
+    for (int i = 0; i < 6; i++) {
+        memcpy(dest_ptr, data, face_size);
+        dest_ptr += face_size;
+    } 
+    stbi_image_free(data);
+    state.img = sg_make_image(&(sg_image_desc){
+          .type = SG_IMAGETYPE_CUBE,
+          .width = w,
+          .height = h,
+          .pixel_format = SG_PIXELFORMAT_RGBA8,
+          .label = "cubemap-image",
+          .data = {.ptr = cubemap_data, .size = 6 * face_size, },
+      });
+    free(cubemap_data);
+
+    state.bind.views[VIEW_tex] = sg_make_view(&(sg_view_desc){
+          .texture = { .image = state.img },
+          .label = "cubemap-view",
+      });
+
+    state.bind.samplers[SMP_smp] = sg_make_sampler(&(sg_sampler_desc){
+            .min_filter = SG_FILTER_LINEAR,
+            .mag_filter = SG_FILTER_LINEAR,
+            .label = "cubemap-sampler"
+            });
 
     // a shader
     sg_shader shd = sg_make_shader(sokol_cubemap_shader_desc(sg_query_backend()));

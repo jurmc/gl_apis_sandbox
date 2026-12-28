@@ -1,3 +1,5 @@
+#include "voxels.h"
+
 #include "sokol_app.h"
 #include "sokol_gfx.h"
 #include "sokol_log.h"
@@ -89,19 +91,19 @@ static void init(void) {
 
     int w1, h1, n1;
     unsigned char *grass = stbi_load(
-            "/home/jurmc/assets/itch.io/SBS_-_Sandbox_Style_Terrain_-_Texture_Pack/Textures/Grass/cubeGreen_4.png",
+            GRASS1_PATH,
             &w1, &h1, &n1, 0); 
     size_t grass_face_size = sizeof(unsigned char) * w1 * h1 * n1;
 
     int w2, h2, n2;
     unsigned char *grass_top = stbi_load(
-            "/home/jurmc/assets/itch.io/SBS_-_Sandbox_Style_Terrain_-_Texture_Pack/Textures/Grass/cubeGreen_1-Top.png",
+            GRASS_TOP_PATH,
             &w2, &h2, &n2, 0); 
     size_t grass_top_face_size = sizeof(unsigned char) * w2 * h2 * n2;
 
     int w3, h3, n3;
     unsigned char *dirt_bottom = stbi_load(
-            "/home/jurmc/assets/itch.io/SBS_-_Sandbox_Style_Terrain_-_Texture_Pack/Textures/Dirt/cubeDirt_11.png",
+            GRASS_BOTTOM_PATH,
             &w3, &h3, &n3, 0); 
     size_t dirt_bottom_face_size = sizeof(unsigned char) * w2 * h2 * n2;
 
@@ -200,8 +202,15 @@ static void frame(void) {
     sg_begin_pass(&(sg_pass) { .action = state.pass_action, .swapchain = sglue_swapchain() });
     sg_apply_pipeline(state.pip);
     sg_apply_bindings(&state.bind);
-    sg_apply_uniforms(UB_vs_params, &SG_RANGE(vs_params));
-    sg_draw(0, 36, 1);
+
+    { // TODO: moving this stuff to voxels
+//        sg_apply_uniforms(UB_vs_params, &SG_RANGE(vs_params));
+//        sg_draw(0, 36, 1);
+
+        voxel_draw(vec3(0.0, 0.0, 0.0), vp);
+        voxel_draw(vec3(1.0, -1.0, 1.0), vp);
+    }
+
     sg_end_pass();
     sg_commit();
 }
@@ -214,10 +223,12 @@ void input(const sapp_event* ev) {
     if (SAPP_KEYCODE_ESCAPE == ev->key_code) {
         sapp_quit();
     }
+    int window_width;                   // current window- and framebuffer sizes in pixels, always valid
+    int window_height;
 
     if (SAPP_EVENTTYPE_RESIZED == ev->type) {
-        state.window_size.x = sapp_width(); 
-        state.window_size.y = sapp_heightf();
+        state.window_size.x = ev->window_width; 
+        state.window_size.y = ev->window_height;
     }
 }
 

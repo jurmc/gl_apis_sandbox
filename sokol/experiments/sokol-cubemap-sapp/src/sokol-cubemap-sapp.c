@@ -72,9 +72,9 @@ static void frame(void) {
     sg_begin_pass(&(sg_pass) { .action = state.pass_action, .swapchain = sglue_swapchain() });
     sg_apply_pipeline(state.pip);
 
-    voxel_draw(vec3(0.0, 0.0, 0.0), vp);
-    voxel_draw(vec3(1.5, -1.5, 0.0), vp);
-    voxel_draw(vec3(0.0, 0.0, 2.5), vp);
+    voxel_draw(VX_ID_GRASS, vec3(0.0, 0.0, 0.0), vp);
+    voxel_draw(VX_ID_DIRT, vec3(1.5, -1.5, 0.0), vp);
+    voxel_draw(VX_ID_DESERT, vec3(0.0, 0.0, 2.5), vp);
 
     sg_end_pass();
     sg_commit();

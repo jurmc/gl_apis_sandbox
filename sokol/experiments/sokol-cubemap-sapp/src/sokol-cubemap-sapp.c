@@ -177,6 +177,7 @@ static void init(void) {
     state.pass_action = (sg_pass_action) {
         .colors[0] = { .load_action = SG_LOADACTION_CLEAR, .clear_value = { 0.2f, 0.2f, 0.2f, 1.0f } }
     };
+    voxel_init();
 }
 
 static void frame(void) {
@@ -201,15 +202,9 @@ static void frame(void) {
 
     sg_begin_pass(&(sg_pass) { .action = state.pass_action, .swapchain = sglue_swapchain() });
     sg_apply_pipeline(state.pip);
-    sg_apply_bindings(&state.bind);
 
-    { // TODO: moving this stuff to voxels
-//        sg_apply_uniforms(UB_vs_params, &SG_RANGE(vs_params));
-//        sg_draw(0, 36, 1);
-
-        voxel_draw(vec3(0.0, 0.0, 0.0), vp);
-        voxel_draw(vec3(1.0, -1.0, 1.0), vp);
-    }
+    voxel_draw(vec3(0.0, 0.0, 0.0), vp);
+    voxel_draw(vec3(1.5, -1.5, 0.0), vp);
 
     sg_end_pass();
     sg_commit();

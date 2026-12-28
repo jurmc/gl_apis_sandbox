@@ -14,6 +14,7 @@
 static struct {
     sg_buffer vbuf;
     sg_buffer ibuf;
+    sg_bindings bind;
 
     sg_view views[VX_ID_NUM];
 } state;
@@ -102,9 +103,15 @@ void voxel_init() {
                 .usage.write_unsealed = true,
                 });
         for (int j = 0; j < 6; j++) {
+            unsigned char *data = data_side;
+            if (2 == j) {
+                data = data_top;
+            } else if (3 == j) {
+                data = data_bottom;
+            }
             sg_write_image_unsealed(&(sg_write_image_desc){
                     .src.data = {
-                        .ptr = data_side,
+                        .ptr = data,
                         .size = FACE_NUM_BYTES,
                     },
                     .dst = {
@@ -127,6 +134,14 @@ void voxel_init() {
         stbi_image_free(data_side);
         stbi_image_free(data_top);
         stbi_image_free(data_bottom);
+
+        state.bind.vertex_buffers[0] = state.vbuf;
+        state.bind.index_buffer = state.ibuf;
+        state.bind.samplers[SMP_smp] = sg_make_sampler(&(sg_sampler_desc){
+                .min_filter = SG_FILTER_LINEAR,
+                .mag_filter = SG_FILTER_LINEAR,
+                .label = "cubemap-sampler",
+                });
     }
 }
 
@@ -137,6 +152,9 @@ void voxel_draw(vec3_t pos, mat44_t vp) {
         .mvp = mvp,
     };
 
+    state.bind.views[VIEW_tex] = state.views[VX_ID_GRASS];
+    sg_apply_bindings(&state.bind);
     sg_apply_uniforms(UB_vs_params, &SG_RANGE(vs_params));
+
     sg_draw(0, 36, 1);
 }

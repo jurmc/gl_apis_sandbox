@@ -7,10 +7,13 @@
 #include "vecmath.h"
 #include "sokol-cubemap-sapp.glsl.h"
 
-#define STB_IMAGE_IMPLEMENTATION
 #include "stb/stb_image.h"
 
+#include <assert.h>
+#include <string.h>
+
 static struct {
+    vec2_t window_size;
     sg_image img;
     sg_pass_action pass_action;
     sg_pipeline pip;
@@ -18,6 +21,9 @@ static struct {
 } state;
 
 static void init(void) {
+    state.window_size.x = 800;
+    state.window_size.y = 640;
+
     sg_setup(&(sg_desc){
         .environment = sglue_environment(),
         .logger.func = slog_func,
@@ -81,26 +87,54 @@ static void init(void) {
         .label = "triangle-indices"
     });
 
-    int w, h, n;
-    unsigned char *data = stbi_load(
-            "/home/jurmc/assets/itch.io/SBS_-_Sandbox_Style_Terrain_-_Texture_Pack/Textures/Bricks/Stone Brick 2.png",
-            &w, &h, &n, 0); 
-    size_t face_size = sizeof(unsigned char) * w * h * n;
-    assert(n == 4);
-    unsigned char *cubemap_data = calloc(6, face_size);
+    int w1, h1, n1;
+    unsigned char *grass = stbi_load(
+            "/home/jurmc/assets/itch.io/SBS_-_Sandbox_Style_Terrain_-_Texture_Pack/Textures/Grass/cubeGreen_4.png",
+            &w1, &h1, &n1, 0); 
+    size_t grass_face_size = sizeof(unsigned char) * w1 * h1 * n1;
+
+    int w2, h2, n2;
+    unsigned char *grass_top = stbi_load(
+            "/home/jurmc/assets/itch.io/SBS_-_Sandbox_Style_Terrain_-_Texture_Pack/Textures/Grass/cubeGreen_1-Top.png",
+            &w2, &h2, &n2, 0); 
+    size_t grass_top_face_size = sizeof(unsigned char) * w2 * h2 * n2;
+
+    int w3, h3, n3;
+    unsigned char *dirt_bottom = stbi_load(
+            "/home/jurmc/assets/itch.io/SBS_-_Sandbox_Style_Terrain_-_Texture_Pack/Textures/Dirt/cubeDirt_11.png",
+            &w3, &h3, &n3, 0); 
+    size_t dirt_bottom_face_size = sizeof(unsigned char) * w2 * h2 * n2;
+
+    assert(n1 == 4);
+    assert(n2 == 4);
+    assert(n3 == 4);
+    assert(grass_face_size == grass_top_face_size);
+    assert(grass_face_size == dirt_bottom_face_size);
+
+    unsigned char *cubemap_data = calloc(6, grass_face_size);
     unsigned char *dest_ptr = cubemap_data;
+
     for (int i = 0; i < 6; i++) {
-        memcpy(dest_ptr, data, face_size);
-        dest_ptr += face_size;
+        if (i == 0 || i == 1 || i == 4 || i == 5) {
+            memcpy(dest_ptr, grass, grass_face_size);
+        } else if ( i == 2 ) {
+            memcpy(dest_ptr, grass_top, grass_top_face_size);
+        } else {
+            memcpy(dest_ptr, dirt_bottom, dirt_bottom_face_size);
+        }
+        dest_ptr += grass_face_size;
     } 
-    stbi_image_free(data);
+    stbi_image_free(grass_top);
+    stbi_image_free(grass);
+    stbi_image_free(dirt_bottom);
+
     state.img = sg_make_image(&(sg_image_desc){
           .type = SG_IMAGETYPE_CUBE,
-          .width = w,
-          .height = h,
+          .width = w1,
+          .height = h1,
           .pixel_format = SG_PIXELFORMAT_RGBA8,
           .label = "cubemap-image",
-          .data = {.ptr = cubemap_data, .size = 6 * face_size, },
+          .data = {.ptr = cubemap_data, .size = 6 * grass_face_size, },
       });
     free(cubemap_data);
 
@@ -153,7 +187,7 @@ static void frame(void) {
     };
 
     mat44_t v = mat44_look_at_rh(cam_eye, vec3(0.0, 0.0, 0.0), vec3(0.0, 1.0, 0.0));
-    mat44_t p = mat44_perspective_fov_rh(VECMATH_PI/3.0, 1.0, 0.01, 10.0);
+    mat44_t p = mat44_perspective_fov_rh(VECMATH_PI/3.0, state.window_size.x / state.window_size.y, 0.01, 10.0);
     mat44_t vp = mat44_mul_mat44(v, p);
 
     mat44_t m = mat44_identity(); //mat44_rotation_y(vm_radians(30.0f));
@@ -177,8 +211,13 @@ static void cleanup(void) {
 }
 
 void input(const sapp_event* ev) {
-    if (ev->key_code == SAPP_KEYCODE_ESCAPE) {
+    if (SAPP_KEYCODE_ESCAPE == ev->key_code) {
         sapp_quit();
+    }
+
+    if (SAPP_EVENTTYPE_RESIZED == ev->type) {
+        state.window_size.x = sapp_width(); 
+        state.window_size.y = sapp_heightf();
     }
 }
 
@@ -189,8 +228,8 @@ sapp_desc sokol_main(int argc, char* argv[]) {
         .frame_cb = frame,
         .cleanup_cb = cleanup,
         .event_cb = input,
-        .width = 800,
-        .height = 600,
+        .width = state.window_size.x,
+        .height = state.window_size.y,
         .sample_count = 4,
         .window_title = "sokol-template-sapp",
         .icon.sokol_default = true,

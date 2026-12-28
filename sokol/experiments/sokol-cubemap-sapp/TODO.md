@@ -1,1 +1,1 @@
-Use differenct image for top and bottom of cubemap
+Extract code for cubemap image and image view and move it to platform example

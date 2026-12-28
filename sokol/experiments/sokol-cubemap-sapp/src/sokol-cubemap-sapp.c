@@ -16,10 +16,8 @@
 
 static struct {
     vec2_t window_size;
-    sg_image img;
     sg_pass_action pass_action;
     sg_pipeline pip;
-    sg_bindings bind;
 } state;
 
 static void init(void) {
@@ -31,130 +29,8 @@ static void init(void) {
         .logger.func = slog_func,
     });
 
-    float vertices[] = {
-        /* pos                 color        uvs */
-        /* front: red */
-        -1.0f, -1.0f,  1.0f, 1.0, 0.0, 0.0, 0.0, 0.0,
-         1.0f, -1.0f,  1.0f, 1.0, 0.0, 0.0, 1.0, 0.0,
-         1.0f,  1.0f,  1.0f, 1.0, 0.0, 0.0, 1.0, 1.0,
-        -1.0f,  1.0f,  1.0f, 1.0, 0.0, 0.0, 0.0, 1.0,
-
-        /* back: green */
-        -1.0f, -1.0f, -1.0f, 0.0, 1.0, 0.0, 0.0, 0.0,
-         1.0f, -1.0f, -1.0f, 0.0, 1.0, 0.0, 1.0, 0.0,
-         1.0f,  1.0f, -1.0f, 0.0, 1.0, 0.0, 1.0, 1.0,
-        -1.0f,  1.0f, -1.0f, 0.0, 1.0, 0.0, 0.0, 1.0,
-
-        /* left: blue */
-        -1.0f, -1.0f, -1.0f, 0.0, 0.0, 1.0, 0.0, 0.0,
-        -1.0f,  1.0f, -1.0f, 0.0, 0.0, 1.0, 1.0, 0.0,
-        -1.0f,  1.0f,  1.0f, 0.0, 0.0, 1.0, 1.0, 1.0,
-        -1.0f, -1.0f,  1.0f, 0.0, 0.0, 1.0, 0.0, 1.0,
-
-        /* right: yellow */
-         1.0f, -1.0f, -1.0f, 1.0, 1.0, 0.0, 0.0, 0.0,
-         1.0f, -1.0f,  1.0f, 1.0, 1.0, 0.0, 1.0, 0.0,
-         1.0f,  1.0f,  1.0f, 1.0, 1.0, 0.0, 1.0, 1.0,
-         1.0f,  1.0f, -1.0f, 1.0, 1.0, 0.0, 0.0, 1.0,
-
-        /* top: vilolet */
-        -1.0f,  1.0f, -1.0f, 1.0, 0.0, 1.0, 0.0, 0.0,
-        -1.0f,  1.0f,  1.0f, 1.0, 0.0, 1.0, 1.0, 0.0,
-         1.0f,  1.0f,  1.0f, 1.0, 0.0, 1.0, 1.0, 1.0,
-         1.0f,  1.0f, -1.0f, 1.0, 0.0, 1.0, 0.0, 1.0,
-
-        /* bottom: turquoise */
-        -1.0f, -1.0f, -1.0f, 0.0, 1.0, 1.0, 0.0, 0.0,
-        -1.0f, -1.0f,  1.0f, 0.0, 1.0, 1.0, 1.0, 0.0,
-         1.0f, -1.0f,  1.0f, 0.0, 1.0, 1.0, 1.0, 1.0,
-         1.0f, -1.0f, -1.0f, 0.0, 1.0, 1.0, 0.0, 1.0,
-    };
-    state.bind.vertex_buffers[0] = sg_make_buffer(&(sg_buffer_desc){
-        .data = SG_RANGE(vertices),
-        .label = "triangle-vertices"
-    });
-
-    // create an index buffer for the cube
-    uint16_t indices[] = {
-        0, 1, 2, 0, 2, 3, /* front */
-        4, 5, 6, 4, 6, 7, /* back */
-        8, 9, 10, 8, 10, 11, /* left */
-        12, 13, 14, 12, 14, 15, /* right */
-        16, 17, 18, 16, 18, 19, /* top */
-        20, 21, 22, 20, 22, 23,/* bottom */
-    };
-    state.bind.index_buffer = sg_make_buffer(&(sg_buffer_desc){
-        .usage.index_buffer = true,
-        .data = SG_RANGE(indices),
-        .label = "triangle-indices"
-    });
-
-    int w1, h1, n1;
-    unsigned char *grass = stbi_load(
-            GRASS1_PATH,
-            &w1, &h1, &n1, 0); 
-    size_t grass_face_size = sizeof(unsigned char) * w1 * h1 * n1;
-
-    int w2, h2, n2;
-    unsigned char *grass_top = stbi_load(
-            GRASS_TOP_PATH,
-            &w2, &h2, &n2, 0); 
-    size_t grass_top_face_size = sizeof(unsigned char) * w2 * h2 * n2;
-
-    int w3, h3, n3;
-    unsigned char *dirt_bottom = stbi_load(
-            GRASS_BOTTOM_PATH,
-            &w3, &h3, &n3, 0); 
-    size_t dirt_bottom_face_size = sizeof(unsigned char) * w2 * h2 * n2;
-
-    assert(n1 == 4);
-    assert(n2 == 4);
-    assert(n3 == 4);
-    assert(grass_face_size == grass_top_face_size);
-    assert(grass_face_size == dirt_bottom_face_size);
-
-    unsigned char *cubemap_data = calloc(6, grass_face_size);
-    unsigned char *dest_ptr = cubemap_data;
-
-    for (int i = 0; i < 6; i++) {
-        if (i == 0 || i == 1 || i == 4 || i == 5) {
-            memcpy(dest_ptr, grass, grass_face_size);
-        } else if ( i == 2 ) {
-            memcpy(dest_ptr, grass_top, grass_top_face_size);
-        } else {
-            memcpy(dest_ptr, dirt_bottom, dirt_bottom_face_size);
-        }
-        dest_ptr += grass_face_size;
-    } 
-    stbi_image_free(grass_top);
-    stbi_image_free(grass);
-    stbi_image_free(dirt_bottom);
-
-    state.img = sg_make_image(&(sg_image_desc){
-          .type = SG_IMAGETYPE_CUBE,
-          .width = w1,
-          .height = h1,
-          .pixel_format = SG_PIXELFORMAT_RGBA8,
-          .label = "cubemap-image",
-          .data = {.ptr = cubemap_data, .size = 6 * grass_face_size, },
-      });
-    free(cubemap_data);
-
-    state.bind.views[VIEW_tex] = sg_make_view(&(sg_view_desc){
-          .texture = { .image = state.img },
-          .label = "cubemap-view",
-      });
-
-    state.bind.samplers[SMP_smp] = sg_make_sampler(&(sg_sampler_desc){
-            .min_filter = SG_FILTER_LINEAR,
-            .mag_filter = SG_FILTER_LINEAR,
-            .label = "cubemap-sampler"
-            });
-
-    // a shader
     sg_shader shd = sg_make_shader(sokol_cubemap_shader_desc(sg_query_backend()));
 
-    // a pipeline state object
     state.pip = sg_make_pipeline(&(sg_pipeline_desc){
         .layout = {
             .attrs = {
@@ -193,18 +69,12 @@ static void frame(void) {
     mat44_t p = mat44_perspective_fov_rh(VECMATH_PI/3.0, state.window_size.x / state.window_size.y, 0.01, 10.0);
     mat44_t vp = mat44_mul_mat44(v, p);
 
-    mat44_t m = mat44_identity(); //mat44_rotation_y(vm_radians(30.0f));
-    mat44_t mvp = mat44_mul_mat44(m, vp);
-
-    const vs_params_t vs_params = {
-        .mvp = mvp,
-    };
-
     sg_begin_pass(&(sg_pass) { .action = state.pass_action, .swapchain = sglue_swapchain() });
     sg_apply_pipeline(state.pip);
 
     voxel_draw(vec3(0.0, 0.0, 0.0), vp);
     voxel_draw(vec3(1.5, -1.5, 0.0), vp);
+    voxel_draw(vec3(0.0, 0.0, 2.5), vp);
 
     sg_end_pass();
     sg_commit();

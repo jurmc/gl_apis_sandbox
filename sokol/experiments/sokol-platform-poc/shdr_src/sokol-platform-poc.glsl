@@ -5,26 +5,30 @@ layout(binding=0) uniform vs_params {
     mat4 mvp;
 };
 
-in vec4 pos;
-in vec2 texcoord0;
+in vec3 pos0;
+in vec3 color0;
+in vec2 uv0;
 
-out vec2 uv;
+out vec3 color;
+out vec3 uvw;
 
 void main() {
-    gl_Position = mvp * pos;
-    uv = texcoord0 * 3.0;
+    gl_Position = mvp * vec4(pos0, 1.0);
+    color = color0;
+    uvw = normalize(pos0.xyz);
 }
 #pragma sokol @end
 
 #pragma sokol @fs fs
-layout(binding=0) uniform texture2D tex;
+layout(binding=0) uniform textureCube tex;
 layout(binding=0) uniform sampler smp;
 
-in vec2 uv;
+in vec3 color;
+in vec3 uvw;
 out vec4 frag_color;
 
 void main() {
-    frag_color = texture(sampler2D(tex,smp), uv);
+    frag_color = texture(samplerCube(tex, smp), uvw);
 }
 #pragma sokol @end
 

@@ -1,6 +1,6 @@
 #include "state.h"
 #include "tiles.h"
-#include "textures.h"
+#include "voxels.h"
 
 #include "sokol_app.h"
 #include "sokol_gfx.h"
@@ -12,11 +12,23 @@
 
 #include "sokol-platform-poc.glsl.h"
 
-#include <stdio.h>
 #include <stdint.h>
 #include <assert.h>
 
-static state_t state;
+#define SCREEN_WIDTH 800
+#define SCREEN_HEIGTH 640
+
+static struct {
+    player_t player;
+
+    int tiles_num;
+    tile_t *tiles;
+
+    vec2_t resolution;
+
+    sg_pass_action pass_action;
+    sg_pipeline pip;
+} state;
 
 typedef struct {
     float x, y, z;
@@ -32,6 +44,8 @@ static void init(void) {
         .vel = {0.0, 0.0, 0.0},
     };
 
+    state.resolution = vec2(SCREEN_WIDTH, SCREEN_HEIGTH);
+
     state.tiles_num = gen_tiles(&state.tiles);
 
     sg_setup(&(sg_desc){
@@ -39,79 +53,21 @@ static void init(void) {
         .logger.func = slog_func,
     });
 
-    vertex_t vertices[] = {
-        /* pos                 uvs */
-        { -1.0f, -1.0f, -1.0f,     0,     0 },
-        {  1.0f, -1.0f, -1.0f, 32767,     0 },
-        {  1.0f,  1.0f, -1.0f, 32767, 32767 },
-        { -1.0f,  1.0f, -1.0f,     0, 32767 },
+    voxel_init();
 
-        { -1.0f, -1.0f,  1.0f,     0,     0 },
-        {  1.0f, -1.0f,  1.0f, 32767,     0 },
-        {  1.0f,  1.0f,  1.0f, 32767, 32767 },
-        { -1.0f,  1.0f,  1.0f,     0, 32767 },
-
-        { -1.0f, -1.0f, -1.0f,     0,     0 },
-        { -1.0f,  1.0f, -1.0f, 32767,     0 },
-        { -1.0f,  1.0f,  1.0f, 32767, 32767 },
-        { -1.0f, -1.0f,  1.0f,     0, 32767 },
-
-        {  1.0f, -1.0f, -1.0f,     0,     0 },
-        {  1.0f,  1.0f, -1.0f, 32767,     0 },
-        {  1.0f,  1.0f,  1.0f, 32767, 32767 },
-        {  1.0f, -1.0f,  1.0f,     0, 32767 },
-
-        { -1.0f, -1.0f, -1.0f,     0,     0 },
-        { -1.0f, -1.0f,  1.0f, 32767,     0 },
-        {  1.0f, -1.0f,  1.0f, 32767, 32767 },
-        {  1.0f, -1.0f, -1.0f,     0, 32767 },
-
-        { -1.0f,  1.0f, -1.0f,     0,     0 },
-        { -1.0f,  1.0f,  1.0f, 32767,     0 },
-        {  1.0f,  1.0f,  1.0f, 32767, 32767 },
-        {  1.0f,  1.0f, -1.0f,     0, 32767 },
-    };
-    state.bind.vertex_buffers[0] = sg_make_buffer(&(sg_buffer_desc){
-        .data = SG_RANGE(vertices),
-        .label = "texcube-vertices"
-    });
-
-    init_textures(&state);
-
-    // create an index buffer for the cube
-    uint16_t indices[] = {
-        0, 1, 2,  0, 2, 3,
-        6, 5, 4,  7, 6, 4,
-        8, 9, 10,  8, 10, 11,
-        14, 13, 12,  15, 14, 12,
-        16, 17, 18,  16, 18, 19,
-        22, 21, 20,  23, 22, 20
-    };
-    state.bind.index_buffer = sg_make_buffer(&(sg_buffer_desc){
-        .usage.index_buffer = true,
-        .data = SG_RANGE(indices),
-        .label = "texcube-indices"
-    });
-
-    // create a sampler object with default attributes
-    state.bind.samplers[SMP_smp] = sg_make_sampler(&(sg_sampler_desc){
-        .label = "texcube-sampler"
-    });
-
-    // a shader
     sg_shader shd = sg_make_shader(platform_shader_desc(sg_query_backend()));
 
-    // a pipeline state object
     state.pip = sg_make_pipeline(&(sg_pipeline_desc){
         .layout = {
             .attrs = {
-                [ATTR_platform_pos].format = SG_VERTEXFORMAT_FLOAT3,
-                [ATTR_platform_texcoord0].format = SG_VERTEXFORMAT_SHORT2N
+                [ATTR_platform_pos0].format = SG_VERTEXFORMAT_FLOAT3,
+                [ATTR_platform_color0].format = SG_VERTEXFORMAT_FLOAT3,
+                [ATTR_platform_uv0].format = SG_VERTEXFORMAT_FLOAT2,
             }
         },
         .shader = shd,
         .index_type = SG_INDEXTYPE_UINT16,
-        .cull_mode = SG_CULLMODE_BACK,
+        .cull_mode = SG_CULLMODE_NONE,
         .depth = {
             .compare = SG_COMPAREFUNC_LESS_EQUAL,
             .write_enabled = true
@@ -132,19 +88,24 @@ void input(const sapp_event* evt) {
 }
 
 static void frame(void) {
-    // compute model-view-projection matrix for vertex shader
-    const float t = (float)(sapp_frame_duration() * 60.0);
-    state.rx += 0.2f * t;
-    state.ry += 0.4f * t;
+    static float t;
+    t += (float)(sapp_frame_duration());
+
+    float eye_x = 4.0 * sin(0.3 * t);
+    float eye_y = 3.5;
+    float eye_z = -16.0 - 4.0 * sin(0.1*t);
+
+    mat44_t view = mat44_look_at_rh(vec3(eye_x, eye_y, eye_z), vec3(+8.0, 0.0, 0.0), vec3(0.0, 1.0, 0.0));
+    mat44_t proj = mat44_perspective_fov_rh(VECMATH_PI/3.0, state.resolution.x/state.resolution.y, 0.01, 100.0);
+    mat44_t view_proj = vm_mul(view, proj);
 
     sg_begin_pass(&(sg_pass) { .action = state.pass_action, .swapchain = sglue_swapchain() });
     sg_apply_pipeline(state.pip);
-    sg_apply_bindings(&state.bind);
+
     for (int i = 0; i < state.tiles_num; i++) {
-        float tx = state.tiles[i].pos.x;
-        const vs_params_t vs_params = compute_vsparams(tx, state.rx, state.ry);
-        sg_apply_uniforms(UB_vs_params, &SG_RANGE(vs_params));
-        sg_draw(0, 36, 1);
+        tile_t t = state.tiles[i]; 
+        t.pos.x *= 2.5;
+        voxel_draw(VX_ID_GRASS, t.pos, view_proj);
     }
     sg_end_pass();
     sg_commit();
@@ -154,22 +115,6 @@ static void cleanup(void) {
     sg_shutdown();
 }
 
-static vs_params_t compute_vsparams(float tx, float rx, float ry) {
-    const float w = sapp_widthf();
-    const float h = sapp_heightf();
-    mat44_t proj = mat44_perspective_fov_rh(vm_radians(68.0f), w/h, 0.01f, 100.0f);
-    mat44_t view = mat44_look_at_rh(vec3(0.0f, 1.5f, 8.0f+ 2.0*vm_sin(vm_radians(rx))), vec3(0.0f, 0.0f, 0.0f), vec3(0.0f, 1.0f, 0.0f));
-    mat44_t view_proj = vm_mul(view, proj);
-    mat44_t rxm = mat44_rotation_x(vm_radians(rx));
-    mat44_t rym = mat44_rotation_y(vm_radians(ry));
-
-    mat44_t model = mat44_identity();
-    model = vm_mul(rym, rxm);
-    model = mat44_mul_mat44(mat44_translation(tx, 0.0, 0.0), model);
-    
-    return (vs_params_t){ .mvp = vm_mul(model, view_proj) };
-}
-
 sapp_desc sokol_main(int argc, char* argv[]) {
     (void)argc; (void)argv;
     return (sapp_desc){
@@ -177,8 +122,8 @@ sapp_desc sokol_main(int argc, char* argv[]) {
         .frame_cb = frame,
         .cleanup_cb = cleanup,
         .event_cb = input,
-        .width = 800,
-        .height = 600,
+        .width = SCREEN_WIDTH,
+        .height = SCREEN_HEIGTH,
         .sample_count = 4,
         .window_title = "texcube-sapp.c",
         .icon.sokol_default = true,

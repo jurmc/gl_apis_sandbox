@@ -19,7 +19,7 @@ Glad
 
   Prepare GLAD static lib:
 ```
-    cd /home/jurmc/learn_opengl/deps/usr/local/src
+    cd ${HOME}/gl_apis_sandbox/deps/usr/local/src
     g++ -I ../include/ -c glad.c -o glad.o
     ar rcs glad.a glad.o 
     rm glad.o 

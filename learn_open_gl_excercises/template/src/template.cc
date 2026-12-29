@@ -1,31 +1,9 @@
+#include "shader.h"
+
 #include<glad/glad.h>
 #include<GLFW/glfw3.h>
 
 #include<iostream>
-
-const char *vsSource = "                                  \n"
-    "#version 330 core                                    \n"
-    "layout (location = 0) in vec3 aPos;                  \n"
-    "void main()                                          \n"
-    "{                                                    \n"
-    "    gl_Position = vec4(aPos.x, aPos.y, aPos.z, 1.0); \n"
-    "}                                                    \n";
-
-const char *fsSource1 = "\n"
-    "#version 330 core                             \n"
-    "out vec4 FragColor;                           \n"
-    "                                              \n"
-    "void main() {                                 \n"
-    "    FragColor = vec4(1.0f, 0.5f, 0.2f, 1.0f); \n"
-    "}                                             \n";
-
-const char *fsSource2 = "\n"
-    "#version 330 core                             \n"
-    "out vec4 FragColor;                           \n"
-    "                                              \n"
-    "void main() {                                 \n"
-    "    FragColor = vec4(1.0f, 1.0f, 0.2f, 1.0f); \n"
-    "}                                             \n";
 
 void processInput(GLFWwindow *window) {
     if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
@@ -102,64 +80,8 @@ int main(void) {
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
     glEnableVertexAttribArray(0);
 
-    unsigned int vs = glCreateShader(GL_VERTEX_SHADER);
-    glShaderSource(vs, 1, &vsSource, NULL);
-    glCompileShader(vs);
-
-    int rc;
-    char infoLog[512];
-    glGetShaderiv(vs, GL_COMPILE_STATUS, &rc);
-    if (!rc) {
-        glGetShaderInfoLog(vs, 512, NULL, infoLog);
-        std::cout << "ERROR::SHADER::VERTEX::COMPILATION_FAILED" << std::endl;
-        std::cout << infoLog << std::endl;
-    }
-
-    unsigned int fs1 = glCreateShader(GL_FRAGMENT_SHADER);
-    glShaderSource(fs1, 1, &fsSource1, NULL);
-    glCompileShader(fs1);
-    glGetShaderiv(vs, GL_COMPILE_STATUS, &rc);
-    if (!rc) {
-        glGetShaderInfoLog(fs1, 512, NULL, infoLog);
-        std::cout << "ERROR::SHADER::FRAGMENT::COMPILATION_FAILED" << std::endl;
-        std::cout << infoLog << std::endl;
-    }
-
-    unsigned int fs2 = glCreateShader(GL_FRAGMENT_SHADER);
-    glShaderSource(fs2, 1, &fsSource2, NULL);
-    glCompileShader(fs2);
-    glGetShaderiv(vs, GL_COMPILE_STATUS, &rc);
-    if (!rc) {
-        glGetShaderInfoLog(fs2, 512, NULL, infoLog);
-        std::cout << "ERROR::SHADER::FRAGMENT::COMPILATION_FAILED" << std::endl;
-        std::cout << infoLog << std::endl;
-    }
-
-    unsigned int shaderProgram1 = glCreateProgram();
-    glAttachShader(shaderProgram1, vs);
-    glAttachShader(shaderProgram1, fs1);
-    glLinkProgram(shaderProgram1);
-    glGetProgramiv(shaderProgram1, GL_LINK_STATUS, &rc);
-    if (!rc) {
-        glGetProgramInfoLog(shaderProgram1, 512, NULL, infoLog);
-        std::cout << "ERROR::SHADER::PROGRAM::LINK_FAILED" << std::endl;
-        std::cout << infoLog << std::endl;
-    }
-
-    unsigned int shaderProgram2 = glCreateProgram();
-    glAttachShader(shaderProgram2, vs);
-    glAttachShader(shaderProgram2, fs2);
-    glLinkProgram(shaderProgram2);
-    glGetProgramiv(vs, GL_LINK_STATUS, &rc);
-    if (!rc) {
-        glGetProgramInfoLog(shaderProgram2, 512, NULL, infoLog);
-        std::cout << "ERROR::SHADER::PROGRAM::LINK_FAILED" << std::endl;
-        std::cout << infoLog << std::endl;
-    }
-
-    glDeleteShader(vs);
-    glDeleteShader(fs1);
-    glDeleteShader(fs2);
+    Shader shader1("shdr/template.vs", "shdr/template1.fs");
+    Shader shader2("shdr/template.vs", "shdr/template2.fs");
 
     glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
 
@@ -172,13 +94,13 @@ int main(void) {
         glClear(GL_COLOR_BUFFER_BIT);
 
         // 1st triangle
-        glUseProgram(shaderProgram1);
+        shader1.use();
         glBindVertexArray(VAO1);
         glDrawArrays(GL_TRIANGLES, 0, 3);
         //glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
 
         // 2nd triangle
-        glUseProgram(shaderProgram2);
+        shader2.use();
         glBindVertexArray(VAO2);
         glDrawArrays(GL_TRIANGLES, 0, 3);
         //glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);

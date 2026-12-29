@@ -29,4 +29,4 @@ $(OBJ_DIR) $(BIN_DIR):
 	mkdir -p $@
 
 .PHONY clean:
-	rm -rf $(OBJ_DIR) $(BIN_DIR)
+	rm -rf $(OBJ_DIR) $(BIN_DIR) compile_commands.json

@@ -1,0 +1,2 @@
+- add support for shader loader
+- add support for texture (one of two triangles has to be textured)

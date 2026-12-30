@@ -15,11 +15,12 @@ static float vertices[] = {
      0.5,  0.5, 0.0,   1.0, 0.0, 0.0, 
      0.5, -0.5, 0.0,   0.0, 1.0, 0.0,
     -0.5, -0.5, 0.0,   0.0, 0.0, 1.0,
+    -0.5, 00.5, 0.0,   0.0, 1.0, 1.0,
 };
 
 static unsigned int indices[] = {
     0, 1, 2, // first triangle
-    3, 0, 2, // second triangle
+    0, 2, 3, // second triangle
 };
 
 static struct {
@@ -77,6 +78,11 @@ int main(void) {
     glBindBuffer(GL_ARRAY_BUFFER, VBO);
     glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
 
+    unsigned int EBO;
+    glGenBuffers(1, &EBO);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
+
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)0);
     glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)(3*sizeof(float)));
     glEnableVertexAttribArray(0);
@@ -108,13 +114,15 @@ int main(void) {
         glm::mat4 mvp1 = p * v * m1;
         shader.setMat4("mvp", mvp1);
         glBindVertexArray(VAO);
-        glDrawArrays(GL_TRIANGLES, 0, 3);
+        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
+        glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
 
         glm::mat4 m2 = glm::translate(glm::mat4(1.0f), glm::vec3(-1.0f, -1.0f, 0.0f));
         glm::mat4 mvp2 = p * v * m2;
         shader.setMat4("mvp", mvp2);
         glBindVertexArray(VAO);
-        glDrawArrays(GL_TRIANGLES, 0, 3);
+        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
+        glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
 
         // hanlde events, and swap buffers
         glfwSwapBuffers(window);

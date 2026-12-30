@@ -104,24 +104,30 @@ int main(void) {
         const float aspect_ratio = (float)state.width/(float)state.height;
         glm::mat4 p = glm::perspective(glm::radians(60.0f), aspect_ratio, 0.1f, 100.0f);
         glm::mat4 v = glm::lookAt(
-                glm::vec3(0.0f, 0.0f, +3.0f),
+                glm::vec3(0.5f, 1.5f, -3.0f),
                 glm::vec3(0.0f, 0.0f, 0.0f),
                 glm::vec3(0.0f, 1.0f, 0.0f));
         glm::mat4 vp = p * v;
 
         shader.use();
-        glm::mat4 m1 = glm::rotate(glm::mat4(1.0f), glm::radians(45.0f), glm::vec3(1.0, 0.0, 0.0));
-        glm::mat4 mvp1 = p * v * m1;
-        shader.setMat4("mvp", mvp1);
         glBindVertexArray(VAO);
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
-        glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+
+        {
+            glm::mat4 m1 = glm::rotate(glm::mat4(1.0f), glm::radians(45.0f), glm::vec3(0.0, 1.0, 0.0));
+            glm::mat4 mvp1 = p * v * m1;
+            shader.setMat4("mvp", mvp1);
+            glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+
+            m1 = glm::rotate(glm::mat4(1.0f), glm::radians(45.0f+90.0f), glm::vec3(0.0, 1.0, 0.0));
+            mvp1 = p * v * m1;
+            shader.setMat4("mvp", mvp1);
+            glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+        }
 
         glm::mat4 m2 = glm::translate(glm::mat4(1.0f), glm::vec3(-1.0f, -1.0f, 0.0f));
         glm::mat4 mvp2 = p * v * m2;
         shader.setMat4("mvp", mvp2);
-        glBindVertexArray(VAO);
-        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
         glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
 
         // hanlde events, and swap buffers

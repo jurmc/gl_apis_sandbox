@@ -1,11 +1,14 @@
 #pragma once
 
-#include <glad/glad.h>
+#include "glad/glad.h"
 
-#include<string>
-#include<fstream>
-#include<sstream>
-#include<iostream>
+#include <glm/glm.hpp>
+#include <glm/gtc/type_ptr.hpp>
+
+#include <string>
+#include <fstream>
+#include <sstream>
+#include <iostream>
 
 class Shader
 {
@@ -19,6 +22,7 @@ public:
     void setBool(const char* name, bool val) const;
     void setInt(const char* name, int val) const;
     void setFloat(const char* name, float val) const;
+    void setMat4(const char* name, glm::mat4 val) const;
 };
 
 Shader::Shader(const char* vertexPath, const char* fragmentPath) {
@@ -103,4 +107,8 @@ void Shader::setInt(const char* name, int val) const {
 
 void Shader::setFloat(const char* name, float val) const {
     glUniform1f(glGetUniformLocation(ID, name), val);
+}
+
+void Shader::setMat4(const char* name, glm::mat4 val) const {
+    glUniformMatrix4fv(glGetUniformLocation(ID, name), 1, GL_FALSE, glm::value_ptr(val));
 }

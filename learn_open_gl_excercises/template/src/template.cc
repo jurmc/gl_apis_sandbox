@@ -1,9 +1,12 @@
 #include "shader.h"
 
-#include<glad/glad.h>
-#include<GLFW/glfw3.h>
+#include "glad/glad.h"
 
-#include<iostream>
+#include <GLFW/glfw3.h>
+
+#include <glm/glm.hpp>
+
+#include <iostream>
 
 static float vertices1[] = {
     /* coords,         rgb               */
@@ -70,6 +73,8 @@ int main(void) {
 
     Shader shader1("shdr/template.vs", "shdr/template.fs");
 
+    glm::mat4 mvp = glm::mat4(1.0f);
+
     glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
 
     while (!glfwWindowShouldClose(window)) {
@@ -82,6 +87,7 @@ int main(void) {
 
         // 1st triangle
         shader1.use();
+        shader1.setMat4("mvp", mvp);
         glBindVertexArray(VAO1);
         glDrawArrays(GL_TRIANGLES, 0, 3);
         //glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);

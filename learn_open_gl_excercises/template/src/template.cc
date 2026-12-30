@@ -5,6 +5,19 @@
 
 #include<iostream>
 
+static float vertices1[] = {
+    /* coords,         rgb               */
+     0.5,  0.5, 0.0,   1.0, 0.0, 0.0, 
+     0.5, -0.5, 0.0,   0.0, 1.0, 0.0,
+    -0.5, -0.5, 0.0,   0.0, 0.0, 1.0,
+};
+
+static unsigned int indices[] = {
+    0, 1, 2, // first triangle
+    3, 0, 2, // second triangle
+};
+
+
 void processInput(GLFWwindow *window) {
     if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
         glfwSetWindowShouldClose(window, true);
@@ -41,21 +54,6 @@ int main(void) {
     glGetIntegerv(GL_MAX_VERTEX_ATTRIBS, &nAttributes);
     std::cout << "Max vertex attributes: " << nAttributes << std::endl;
 
-    float vertices1[] = {
-        0.5f,  0.5f, 0.0f,
-        0.5f, -0.5f, 0.0f,
-        -0.5f, -0.5f, 0.0f};
-
-    float vertices2[] = {
-        0.45f,  0.5f, 0.0f,
-        -0.55f, 0.5f, 0.0f,
-        -0.55f, -0.5f, 0.0f};
-
-    unsigned int indices[] = {
-        0, 1, 2, // first triangle
-        3, 0, 2, // second triangle
-    };
-
     unsigned int VAO1;
     glGenVertexArrays(1, &VAO1);
     glBindVertexArray(VAO1);
@@ -65,23 +63,12 @@ int main(void) {
     glBindBuffer(GL_ARRAY_BUFFER, VBO1);
     glBufferData(GL_ARRAY_BUFFER, sizeof(vertices1), vertices1, GL_STATIC_DRAW);
 
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)0);
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)(3*sizeof(float)));
     glEnableVertexAttribArray(0);
+    glEnableVertexAttribArray(1);
 
-    unsigned int VAO2;
-    glGenVertexArrays(1, &VAO2);
-    glBindVertexArray(VAO2);
-
-    unsigned int VBO2;
-    glGenBuffers(1, &VBO2);
-    glBindBuffer(GL_ARRAY_BUFFER, VBO2);
-    glBufferData(GL_ARRAY_BUFFER, sizeof(vertices2), vertices2, GL_STATIC_DRAW);
-
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
-    glEnableVertexAttribArray(0);
-
-    Shader shader1("shdr/template.vs", "shdr/template1.fs");
-    Shader shader2("shdr/template.vs", "shdr/template2.fs");
+    Shader shader1("shdr/template.vs", "shdr/template.fs");
 
     glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
 
@@ -96,12 +83,6 @@ int main(void) {
         // 1st triangle
         shader1.use();
         glBindVertexArray(VAO1);
-        glDrawArrays(GL_TRIANGLES, 0, 3);
-        //glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
-
-        // 2nd triangle
-        shader2.use();
-        glBindVertexArray(VAO2);
         glDrawArrays(GL_TRIANGLES, 0, 3);
         //glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
 

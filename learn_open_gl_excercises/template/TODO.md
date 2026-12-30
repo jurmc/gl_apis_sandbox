@@ -1,2 +1,2 @@
+- add support for mvp tansformations 
 - add support for texture (one of two triangles has to be textured)
-- other triangle should use RGB on vertices

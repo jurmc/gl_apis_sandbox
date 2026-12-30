@@ -5,6 +5,8 @@
 #include <GLFW/glfw3.h>
 
 #include <glm/glm.hpp>
+#include <glm/mat4x4.hpp>
+#include <glm/gtc/matrix_transform.hpp>
 
 #include <iostream>
 
@@ -73,7 +75,11 @@ int main(void) {
 
     Shader shader1("shdr/template.vs", "shdr/template.fs");
 
+    const float aspect_ratio = 1.0; // TODO: use sceen resolution
+    glm::mat4 p = glm::perspective(glm::radians(60.0f), aspect_ratio, 0.1f, 100.0f);
     glm::mat4 mvp = glm::mat4(1.0f);
+    
+    mvp = glm::rotate(mvp, glm::radians(40.0f), glm::vec3(0.0, 0.0, 1.0));
 
     glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
 

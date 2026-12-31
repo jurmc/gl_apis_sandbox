@@ -12,6 +12,7 @@
 #include <stb/stb_image.h>
 
 #include <iostream>
+#include <memory>
 
 static float vertices[] = {
     /* coords,         rgb              uv  */
@@ -29,7 +30,10 @@ static unsigned int indices[] = {
 static struct {
     int width;
     int height;
+    std::unique_ptr<Shader> shdr;
 } state;
+
+void draw_cube(glm::vec3 pos, const glm::mat4& vp);
 
 void processInput(GLFWwindow *window) {
     if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
@@ -111,16 +115,15 @@ int main(void) {
     stbi_image_free(img_data);
 
     glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+    //glEnable(GL_DEPTH_TEST);
 
-    Shader shader("shdr/template.vs", "shdr/template.fs");
+    state.shdr = std::make_unique<Shader>("shdr/template.vs", "shdr/template.fs");
 
     while (!glfwWindowShouldClose(window)) {
-        // input
         processInput(window);
 
-        // render commands
         glClearColor(0.2f, 0.3f, 0.3f, 1.0f);
-        glClear(GL_COLOR_BUFFER_BIT);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, texture);
@@ -128,38 +131,50 @@ int main(void) {
         const float aspect_ratio = (float)state.width/(float)state.height;
         glm::mat4 p = glm::perspective(glm::radians(60.0f), aspect_ratio, 0.1f, 100.0f);
         glm::mat4 v = glm::lookAt(
-                glm::vec3(0.5f, 1.5f, -3.0f),
+                glm::vec3(0.7f, 1.2f, 3.0f),
                 glm::vec3(0.0f, 0.0f, 0.0f),
                 glm::vec3(0.0f, 1.0f, 0.0f));
         glm::mat4 vp = p * v;
 
-        shader.use();
+        state.shdr->use();
         glBindVertexArray(VAO);
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
 
-        {
-            glm::mat4 m1 = glm::rotate(glm::mat4(1.0f), glm::radians(45.0f), glm::vec3(0.0, 1.0, 0.0));
-            glm::mat4 mvp1 = p * v * m1;
-            shader.setMat4("mvp", mvp1);
-            glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+        draw_cube(glm::vec3(-1.0f, 0.0f, 0.0f), vp);
+        draw_cube(glm::vec3(-0.7f, 0.0f, -2.0f), vp);
 
-            m1 = glm::rotate(glm::mat4(1.0f), glm::radians(45.0f+90.0f), glm::vec3(0.0, 1.0, 0.0));
-            mvp1 = p * v * m1;
-            shader.setMat4("mvp", mvp1);
-            glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
-        }
-        glDrawArrays(GL_TRIANGLES, 0, 6);
-
-        glm::mat4 m2 = glm::translate(glm::mat4(1.0f), glm::vec3(-1.0f, -1.0f, 0.0f));
-        glm::mat4 mvp2 = p * v * m2;
-        shader.setMat4("mvp", mvp2);
-        glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
-
-        // hanlde events, and swap buffers
         glfwSwapBuffers(window);
         glfwPollEvents();
     }
 
     glfwTerminate();
     return 0;
+}
+
+void draw_cube(glm::vec3 pos, const glm::mat4& vp) {
+    static const glm::mat4 ident = glm::mat4(1.0f);
+    const glm::mat4 cube_translation = glm::translate(ident, pos);
+
+    static const glm::mat4 rx = glm::rotate(ident, glm::radians(90.0f), glm::vec3(1.0, 0.0, 0.0));
+    static const glm::mat4 ry = glm::rotate(ident, glm::radians(90.0f), glm::vec3(0.0, 1.0, 0.0));
+
+    static const glm::mat4 m_front = glm::translate(ident, glm::vec3(0.0f, 0.0f, 0.5f));
+    static const glm::mat4 m_back = glm::translate(ident, glm::vec3(0.0f, 0.0f, -0.5f));
+    static const glm::mat4 m_left = glm::translate(ident, glm::vec3(-0.5f, 0.0f, 0.0f)) * ry;
+    static const glm::mat4 m_right = glm::translate(ident, glm::vec3(0.5f, 0.0f, 0.0f)) * ry;
+    static const glm::mat4 m_up = glm::translate(ident, glm::vec3(0.0f, 0.5f, 0.0f)) * ry * rx;
+    static const glm::mat4 m_down = glm::translate(ident, glm::vec3(0.0f, -0.5f, 0.0f)) * ry * rx;
+
+    state.shdr->setMat4("mvp", vp * cube_translation * m_front);
+    glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+    state.shdr->setMat4("mvp", vp * cube_translation * m_back);
+    glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+    state.shdr->setMat4("mvp", vp * cube_translation * m_left);
+    glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+    state.shdr->setMat4("mvp", vp * cube_translation * m_right);
+    glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+    state.shdr->setMat4("mvp", vp * cube_translation * m_up);
+    glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+    state.shdr->setMat4("mvp", vp * cube_translation * m_down);
+    glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
 }

@@ -8,14 +8,17 @@
 #include <glm/mat4x4.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 
+#define STB_IMAGE_IMPLEMENTATION
+#include <stb/stb_image.h>
+
 #include <iostream>
 
 static float vertices[] = {
-    /* coords,         rgb               */
-     0.5,  0.5, 0.0,   1.0, 0.0, 0.0, 
-     0.5, -0.5, 0.0,   0.0, 1.0, 0.0,
-    -0.5, -0.5, 0.0,   0.0, 0.0, 1.0,
-    -0.5, 00.5, 0.0,   0.0, 1.0, 1.0,
+    /* coords,         rgb              uv  */
+     0.5f,  0.5f, 0.0f,   1.0f, 0.0f, 0.0f,   1.0f, 1.0f,
+     0.5f, -0.5f, 0.0f,   0.0f, 1.0f, 0.0f,   1.0f, 0.0f,
+    -0.5f, -0.5f, 0.0f,   0.0f, 0.0f, 1.0f,   0.0f, 0.0f,
+    -0.5f,  0.5f, 0.0f,   0.0f, 1.0f, 1.0f,   0.0f, 1.0f,
 };
 
 static unsigned int indices[] = {
@@ -65,10 +68,6 @@ int main(void) {
 
     glViewport(0, 0, state.width, state.height);
 
-    int nAttributes;
-    glGetIntegerv(GL_MAX_VERTEX_ATTRIBS, &nAttributes);
-    std::cout << "Max vertex attributes: " << nAttributes << std::endl;
-
     unsigned int VAO;
     glGenVertexArrays(1, &VAO);
     glBindVertexArray(VAO);
@@ -83,15 +82,37 @@ int main(void) {
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
     glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
 
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)0);
-    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)(3*sizeof(float)));
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)0);
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)(3*sizeof(float)));
+    glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)(6*sizeof(float)));
     glEnableVertexAttribArray(0);
     glEnableVertexAttribArray(1);
+    glEnableVertexAttribArray(2);
+
+    // Texture
+    int w, h, n;
+    stbi_set_flip_vertically_on_load(true);
+    unsigned char *img_data = stbi_load("/home/jurmc/assets/mettex.jpg", &w, &h, &n, 0);
+    if (NULL == img_data) {
+        std::cout << "Cannot load image\n";
+        glfwTerminate();
+        return -1;
+    }
+    unsigned int texture;
+    glGenTextures(1, &texture);
+    glBindTexture(GL_TEXTURE_2D, texture);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, w, h, 0, GL_RGB, GL_UNSIGNED_BYTE, img_data);
+    glGenerateMipmap(GL_TEXTURE_2D);
+
+    stbi_image_free(img_data);
 
     glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
 
     Shader shader("shdr/template.vs", "shdr/template.fs");
-
 
     while (!glfwWindowShouldClose(window)) {
         // input
@@ -100,6 +121,9 @@ int main(void) {
         // render commands
         glClearColor(0.2f, 0.3f, 0.3f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT);
+
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, texture);
 
         const float aspect_ratio = (float)state.width/(float)state.height;
         glm::mat4 p = glm::perspective(glm::radians(60.0f), aspect_ratio, 0.1f, 100.0f);
@@ -124,6 +148,7 @@ int main(void) {
             shader.setMat4("mvp", mvp1);
             glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
         }
+        glDrawArrays(GL_TRIANGLES, 0, 6);
 
         glm::mat4 m2 = glm::translate(glm::mat4(1.0f), glm::vec3(-1.0f, -1.0f, 0.0f));
         glm::mat4 mvp2 = p * v * m2;

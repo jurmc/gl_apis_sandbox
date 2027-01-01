@@ -17,6 +17,8 @@ static struct {
     sg_bindings bind;
 } state;
 
+static void draw_cube(vec3_t pos, mat44_t vp);
+static void draw_floor(mat44_t vp);
 
 static const float vertices[] = {
     // pos               // color                // uv
@@ -90,7 +92,9 @@ static void init(void) {
         .cull_mode = SG_CULLMODE_NONE,
         .depth = {
             .compare = SG_COMPAREFUNC_LESS_EQUAL,
-            .write_enabled = true
+            .write_enabled = true,
+            //.compare = SG_COMPAREFUNC_ALWAYS,
+            //.write_enabled = false,
         },
         .label = "sokol-template-sapp"
     });
@@ -102,18 +106,19 @@ static void init(void) {
 }
 
 static void frame(void) {
-    float aspect = state.screen.x / state.screen.y;
-    mat44_t proj = mat44_ortho_rh(2.0, 2.0/aspect, 0.01, 10);
-    mat44_t view = mat44_look_at_rh(vec3(0.0, 0.0, 2.0), vec3(0.0, 0.0, 0.0), vec3(0.0, 1.0, 0.0));
-    mat44_t vp = mat44_mul_mat44(view, proj);
-    mat44_t model = mat44_identity();
-    vs_params_t vs_params = {.mvp = mat44_mul_mat44(model, vp)};
 
     sg_begin_pass(&(sg_pass) { .action = state.pass_action, .swapchain = sglue_swapchain() });
     sg_apply_pipeline(state.pip);
     sg_apply_bindings(&state.bind);
-    sg_apply_uniforms(UB_vs_params, &SG_RANGE(vs_params));
-    sg_draw(0, 6, 1);
+
+    float aspect = state.screen.x / state.screen.y;
+    mat44_t proj = mat44_perspective_fov_rh(vm_radians(60.0f), aspect, 0.01, 10.0);
+    mat44_t view = mat44_look_at_rh(vec3(0.0, 1.0, 3.0), vec3(0.0, -0.5, 0.0), vec3(0.0, 1.0, 0.0));
+    mat44_t vp = mat44_mul_mat44(view, proj);
+    draw_cube(vec3(-1.0, 0.0, 0.0), vp);
+    draw_cube(vec3(-0.2, 0.0, -1.2), vp);
+    draw_floor(vp);
+
     sg_end_pass();
     sg_commit();
 }
@@ -150,4 +155,37 @@ sapp_desc sokol_main(int argc, char* argv[]) {
         .icon.sokol_default = true,
         .logger.func = slog_func,
     };
+}
+
+static void draw_cube(vec3_t pos, mat44_t vp) {
+    mat44_t pos_trans = mat44_translation(pos.x, pos.y, pos.z);
+    // For sides
+    for (int i = 0; i < 4; i++) {
+        mat44_t t = mat44_translation(0.0, 0.0, 1.0);
+        mat44_t r = mat44_rotation_y(vm_radians(90.0f*i));
+        mat44_t m = mat44_mul_mat44(r, t);
+        m = mat44_mul_mat44(m, pos_trans);
+        vs_params_t vs_params = {.mvp = mat44_mul_mat44(m, vp)};
+        sg_apply_uniforms(UB_vs_params, &SG_RANGE(vs_params));
+        sg_draw(0, 6, 1);
+    }
+
+    for (int i = 0; i < 2; i++) {
+        mat44_t t = mat44_translation(0.0, 0.0, 1.0);
+        mat44_t r = mat44_rotation_x(vm_radians(90.0f + (180.0f*i)));
+        mat44_t m = mat44_mul_mat44(r, t);
+        m = mat44_mul_mat44(m, pos_trans);
+        vs_params_t vs_params = {.mvp = mat44_mul_mat44(m, vp)};
+        sg_apply_uniforms(UB_vs_params, &SG_RANGE(vs_params));
+        sg_draw(0, 6, 1);
+    }
+}
+
+static void draw_floor(mat44_t vp) {
+   mat44_t r = mat44_rotation_x(vm_radians(90.0f)); 
+   mat44_t s = mat44_scaling(4.0, 4.0, 4.0);
+   mat44_t m = mat44_mul_mat44(r, s);
+   vs_params_t vs_params = {.mvp = mat44_mul_mat44(m, vp)};
+    sg_apply_uniforms(UB_vs_params, &SG_RANGE(vs_params));
+    sg_draw(0, 6, 1);
 }

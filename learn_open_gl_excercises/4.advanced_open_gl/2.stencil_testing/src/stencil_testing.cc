@@ -34,7 +34,7 @@ static struct {
     std::unique_ptr<Shader> shdr_outline;
 } state;
 
-void draw_cube(glm::vec3 pos, const glm::mat4& vp);
+void draw_cube(glm::vec3 pos, float scale, const glm::mat4& vp);
 void draw_floor(const glm::mat4& vp);
 
 void processInput(GLFWwindow *window) {
@@ -119,6 +119,7 @@ int main(void) {
     glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
     glEnable(GL_DEPTH_TEST);
     glEnable(GL_STENCIL_TEST);
+    glStencilOp(GL_KEEP, GL_KEEP, GL_REPLACE);
 
     state.shdr = std::make_unique<Shader>("shdr/st.vs", "shdr/st.fs");
     state.shdr_outline = std::make_unique<Shader>("shdr/st.vs", "shdr/st_outline.fs");
@@ -144,24 +145,25 @@ int main(void) {
         glBindVertexArray(VAO);
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
 
-        // stencil used for first cube
+        // prepare stencil buffer
         glStencilMask(0xff);
         glStencilFunc(GL_ALWAYS, 1, 0xff);
         glStencilOp(GL_KEEP, GL_KEEP, GL_REPLACE);
-        draw_cube(glm::vec3(-1.0f, 0.0f, 0.0f), vp);
-        // draw outline
-        state.shdr_outline->use();
-        glDisable(GL_DEPTH_TEST);
-        glStencilMask(0x00);
-        glStencilFunc(GL_EQUAL, 1, 0xff);
-        glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
+        draw_cube(glm::vec3(-1.0f, 0.0f, 0.0f), 1.0f, vp);
 
-        glEnable(GL_DEPTH_TEST);
+        // draw outline (using previously prepared stencil buffer)
+        state.shdr_outline->use();
+        glStencilMask(0x00);
+        glStencilFunc(GL_NOTEQUAL, 1, 0xff);
+        glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
+        draw_cube(glm::vec3(-1.0f, 0.0f, 0.0f), 1.1f, vp);
+
+        // revert to normal rendering (without outline)
         glStencilFunc(GL_ALWAYS, 1, 0xff);
         state.shdr->use();
-        // stencil testing of for the reset
-        draw_cube(glm::vec3(1.5f, 0.0f, -1.0f), vp);
+        draw_cube(glm::vec3(1.5f, 0.0f, -1.0f), 1.0f, vp);
         draw_floor(vp);
+
 
         glfwSwapBuffers(window);
         glfwPollEvents();
@@ -171,9 +173,11 @@ int main(void) {
     return 0;
 }
 
-void draw_cube(glm::vec3 pos, const glm::mat4& vp) {
+void draw_cube(glm::vec3 pos, float scale, const glm::mat4& vp) {
     static const glm::mat4 ident = glm::mat4(1.0f);
     const glm::mat4 cube_translation = glm::translate(ident, pos);
+    const glm::mat4 cube_scale = glm::scale(ident, glm::vec3(scale));
+    const glm::mat4 model = cube_translation * cube_scale;
 
     static const glm::mat4 rx = glm::rotate(ident, glm::radians(90.0f), glm::vec3(1.0, 0.0, 0.0));
     static const glm::mat4 ry = glm::rotate(ident, glm::radians(90.0f), glm::vec3(0.0, 1.0, 0.0));
@@ -185,26 +189,27 @@ void draw_cube(glm::vec3 pos, const glm::mat4& vp) {
     static const glm::mat4 m_up = glm::translate(ident, glm::vec3(0.0f, 0.5f, 0.0f)) * ry * rx;
     static const glm::mat4 m_down = glm::translate(ident, glm::vec3(0.0f, -0.5f, 0.0f)) * ry * rx;
 
-    state.shdr->setMat4("mvp", vp * cube_translation * m_front);
+    state.shdr->setMat4("mvp", vp * model * m_front);
     glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
-    state.shdr->setMat4("mvp", vp * cube_translation * m_back);
+    state.shdr->setMat4("mvp", vp * model * m_back);
     glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
-    state.shdr->setMat4("mvp", vp * cube_translation * m_left);
+    state.shdr->setMat4("mvp", vp * model * m_left);
     glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
-    state.shdr->setMat4("mvp", vp * cube_translation * m_right);
+    state.shdr->setMat4("mvp", vp * model * m_right);
     glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
-    state.shdr->setMat4("mvp", vp * cube_translation * m_up);
+    state.shdr->setMat4("mvp", vp * model * m_up);
     glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
-    state.shdr->setMat4("mvp", vp * cube_translation * m_down);
+    state.shdr->setMat4("mvp", vp * model * m_down);
     glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
 }
 
 void draw_floor(const glm::mat4& vp) {
     static const glm::mat4 ident = glm::mat4(1.0f);
+    glm::mat4 t = glm::translate(ident, glm::vec3(0.0f, -1.0f, 0.0f));
     glm::mat4 s = glm::scale(ident, glm::vec3(4.0f, 4.0f, 4.0f));
     glm::mat4 r = glm::rotate(ident, glm::radians(90.0f), glm::vec3(1.0f, 0.0f, 0.0f));
 
-    glm::mat4 m = s * r;
+    glm::mat4 m = t * s * r;
     state.shdr->setMat4("mvp", vp * m);
     glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
 }

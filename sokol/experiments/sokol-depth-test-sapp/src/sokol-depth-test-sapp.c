@@ -7,7 +7,11 @@
 #include "vecmath.h"
 #include "sokol-depth-test-sapp.glsl.h"
 
+#define STB_IMAGE_IMPLEMENTATION
+#include <stb/stb_image.h>
+
 static struct {
+    vec2_t screen;
     sg_pass_action pass_action;
     sg_pipeline pip;
     sg_bindings bind;
@@ -43,6 +47,32 @@ static void init(void) {
         .label = "indices"
     });
 
+    int w, h, n;
+    const int req_chan_num = 4;
+    stbi_set_flip_vertically_on_load(true);
+    unsigned char* tex_data = stbi_load("/home/jurmc/assets/mettex.jpg", &w, &h, &n, req_chan_num);
+    sg_image img = sg_make_image(&(sg_image_desc){
+                .type = SG_IMAGETYPE_2D,
+                .width = w,
+                .height = h,
+                .pixel_format = SG_PIXELFORMAT_RGBA8,
+                .data = {.ptr = tex_data, .size = sizeof(unsigned char)*w*h*req_chan_num,},
+                .label = "texture-image",
+            });
+    stbi_image_free(tex_data);
+    sg_view tex_view = sg_make_view(&(sg_view_desc){
+            .texture = { 
+                .image = img,
+            },
+            .label = "tex-view",
+            });
+    state.bind.views[VIEW_tex] = tex_view;
+
+    state.bind.samplers[SMP_smp] = sg_make_sampler(&(sg_sampler_desc){
+            .min_filter = SG_FILTER_LINEAR,
+            .mag_filter = SG_FILTER_LINEAR,
+            });
+
     // a shader
     sg_shader shd = sg_make_shader(sokol_depth_test_shader_desc(sg_query_backend()));
 
@@ -72,7 +102,12 @@ static void init(void) {
 }
 
 static void frame(void) {
-    vs_params_t vs_params = {.mvp = mat44_identity()};
+    float aspect = state.screen.x / state.screen.y;
+    mat44_t proj = mat44_ortho_rh(2.0, 2.0/aspect, 0.01, 10);
+    mat44_t view = mat44_look_at_rh(vec3(0.0, 0.0, 2.0), vec3(0.0, 0.0, 0.0), vec3(0.0, 1.0, 0.0));
+    mat44_t vp = mat44_mul_mat44(view, proj);
+    mat44_t model = mat44_identity();
+    vs_params_t vs_params = {.mvp = mat44_mul_mat44(model, vp)};
 
     sg_begin_pass(&(sg_pass) { .action = state.pass_action, .swapchain = sglue_swapchain() });
     sg_apply_pipeline(state.pip);
@@ -88,20 +123,27 @@ static void cleanup(void) {
 }
 
 void input(const sapp_event* ev) {
-    if (ev->key_code == SAPP_KEYCODE_ESCAPE) {
+    if (SAPP_KEYCODE_ESCAPE == ev->key_code) {
         sapp_quit();
+    }
+
+    if (SAPP_EVENTTYPE_RESIZED == ev->type) {
+        state.screen = vec2(ev->window_width, ev->window_height);
     }
 }
 
 sapp_desc sokol_main(int argc, char* argv[]) {
     (void)argc; (void)argv;
+
+    state.screen = vec2(800, 640);
+
     return (sapp_desc){
         .init_cb = init,
         .frame_cb = frame,
         .cleanup_cb = cleanup,
         .event_cb = input,
-        .width = 800,
-        .height = 600,
+        .width = state.screen.x,
+        .height = state.screen.y,
         .sample_count = 4,
         .gl = { .major_version = 4, .minor_version = 1 },
         .window_title = "sokol-template-sapp",

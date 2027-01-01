@@ -2,7 +2,6 @@
 @ctype mat4 mat44_t
 
 @vs vs
-
 layout(binding=0) uniform vs_params {
     mat4 mvp;
 };
@@ -17,17 +16,20 @@ out vec2 uv;
 void main() {
     gl_Position = mvp * pos0;
     color = color0;
+    uv = uv0;
 }
 @end
 
 @fs fs
+layout(binding=1) uniform texture2D tex;
+layout(binding=1) uniform sampler smp;
 
 in vec4 color;
 in vec2 uv;
 out vec4 frag_color;
 
 void main() {
-    frag_color = color;
+    frag_color = texture(sampler2D(tex, smp), uv);
 }
 @end
 
